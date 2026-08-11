@@ -1,0 +1,14 @@
+# Internship materials (not part of the app)
+Arbisoft_Internship_Program_2026 (Mentee-Web).docx.pdf
+*.pdf
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo
