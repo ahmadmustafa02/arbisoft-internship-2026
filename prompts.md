@@ -94,3 +94,53 @@ PageContainer/Navbar for visual consistency instead of the default Next.js 404 s
 - Deleted `AGENTS.md` / `CLAUDE.md` (create-next-app AI helper files, not needed in repo).
 - Added root-level `.gitignore` to exclude the source PDF and OS/editor junk, since the
   git root sits above the `week-1/` project folder.
+
+
+  ### Day 2 — Aug 11, 2026
+
+---
+
+#### Prompt 4: Contact form with validation (react-hook-form + zod)
+
+**Prompt used:**
+Context: Continuing the Next.js + TypeScript project from Day 1 (scaffold, routing,
+layout, Prettier all done). Now building the contact form with proper validation and
+adding unit test coverage. This is being reviewed for code quality and testing
+discipline, not just working functionality.
+
+Task, step by step:
+1. On the /contact page, build a controlled form with fields: name, email, message,
+   using react-hook-form + zod, inline validation errors, disabled submit while invalid,
+   mock success state on valid submit.
+2. Set up Vitest + React Testing Library (not yet configured).
+3. Write 3 unit tests: fields render, empty-submit shows validation errors, valid
+   submit shows success — following testing-library best practices (user-facing
+   behavior, not implementation details).
+
+Show the plan before generating code, explain validation schema and testing approach.
+
+**What it generated:**
+- `lib/schemas/contact.ts` — Zod schema (`name`, `email`, `message`, required-before-format
+  on email), type inferred via `z.infer`
+- `components/contact-form.tsx` — client component, RHF + zodResolver, `mode: 'onChange'`,
+  submit disabled while `!isValid || isSubmitting`, mock async delay + success state
+- `app/contact/page.tsx` — stays a server component, renders `<ContactForm />`
+- Vitest + RTL config (`vitest.config.mts`, `vitest.setup.ts`), 3 tests in
+  `components/contact-form.test.tsx`
+
+**Review notes:**
+- Before landing on the final approach, the AI visibly went back and forth on how to
+  test the "empty-submit shows errors" case given the submit button is disabled while
+  invalid — it considered several workarounds (changing validation mode, making the
+  button always clickable, etc.) before settling on using `fireEvent.submit` directly
+  on the form to trigger validation, which still respects the disabled-button UX
+  requirement while testing the right behavior.
+- I read through this reasoning rather than just accepting "tests passing" — the final
+  approach is sound: it tests user-facing behavior (visible error text, disabled state)
+  without weakening the actual product requirement (submit stays disabled on invalid
+  input).
+- Manually verified in-browser: empty submit shows all 3 errors + disabled button,
+  invalid email shows correct message, valid submit shows success state after delay.
+- Skimmed the generated test file to confirm it queries by accessible role/label text,
+  not implementation details (matches what was asked).
+- `npm test`, `npm run lint`, `npm run format:check` all pass clean.
