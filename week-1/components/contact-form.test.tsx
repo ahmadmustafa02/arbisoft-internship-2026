@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ContactForm } from '@/components/contact-form';
 import { ToastProvider } from '@/components/toast-context';
+import { CONTACT_LIMITS } from '@/lib/schemas/contact';
 
 function renderWithProviders(ui: ReactElement) {
   return render(<ToastProvider>{ui}</ToastProvider>);
@@ -167,4 +168,99 @@ describe('ContactForm', () => {
 
     expect(await screen.findByText('Message sent')).toBeInTheDocument();
   });
+
+  it('treats whitespace-only fields as empty and shows required errors', async () => {
+    renderWithProviders(<ContactForm />);
+
+    fireEvent.change(screen.getByLabelText(/name/i), {
+      target: { value: '   ' },
+    });
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: '   ' },
+    });
+    fireEvent.change(screen.getByLabelText(/message/i), {
+      target: { value: '   ' },
+    });
+
+    fireEvent.submit(screen.getByRole('form', { name: /contact form/i }));
+
+    expect(await screen.findByText('Name is required')).toBeInTheDocument();
+    expect(screen.getByText('Email is required')).toBeInTheDocument();
+    expect(screen.getByText('Message is required')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /send message/i }),
+    ).toBeDisabled();
+  });
+
+  it('accepts a long message within the max length without errors', async () => {
+    const user = userEvent.setup();
+    const longMessage = 'a'.repeat(500);
+
+    renderWithProviders(<ContactForm />);
+
+    await user.type(screen.getByLabelText(/name/i), 'Ada Lovelace');
+    await user.type(screen.getByLabelText(/email/i), 'ada@example.com');
+    fireEvent.change(screen.getByLabelText(/message/i), {
+      target: { value: longMessage },
+    });
+
+    const submitButton = screen.getByRole('button', { name: /send message/i });
+    await waitFor(() => {
+      expect(submitButton).toBeEnabled();
+    });
+
+    await user.click(submitButton);
+
+    expect(await screen.findByText('Message sent')).toBeInTheDocument();
+    expect(screen.queryByText(/must be at most/i)).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/contact',
+      expect.objectContaining({
+        body: JSON.stringify({
+          name: 'Ada Lovelace',
+          email: 'ada@example.com',
+          message: longMessage,
+        }),
+      }),
+    );
+  });
+
+  it('rejects a message longer than the max length', async () => {
+    renderWithProviders(<ContactForm />);
+
+    fireEvent.change(screen.getByLabelText(/name/i), {
+      target: { value: 'Ada Lovelace' },
+    });
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: 'ada@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText(/message/i), {
+      target: { value: 'a'.repeat(CONTACT_LIMITS.message + 1) },
+    });
+
+    expect(
+      await screen.findByText(
+        `Message must be at most ${CONTACT_LIMITS.message} characters`,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /send message/i }),
+    ).toBeDisabled();
+  });
+
+  it.each(['test@', '@test.com', 'test @test.com'])(
+    'shows Invalid email for malformed address: %s',
+    async (email) => {
+      renderWithProviders(<ContactForm />);
+
+      fireEvent.change(screen.getByLabelText(/email/i), {
+        target: { value: email },
+      });
+
+      expect(await screen.findByText('Invalid email')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /send message/i }),
+      ).toBeDisabled();
+    },
+  );
 });

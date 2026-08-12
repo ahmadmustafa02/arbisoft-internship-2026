@@ -96,7 +96,7 @@ PageContainer/Navbar for visual consistency instead of the default Next.js 404 s
   git root sits above the `week-1/` project folder.
 
 
-  ### Day 2 — Aug 11, 2026
+### Day 2 — Aug 11, 2026
 
 ---
 
@@ -144,3 +144,120 @@ Show the plan before generating code, explain validation schema and testing appr
 - Skimmed the generated test file to confirm it queries by accessible role/label text,
   not implementation details (matches what was asked).
 - `npm test`, `npm run lint`, `npm run format:check` all pass clean.
+
+
+### Day 3 — Aug 12, 2026 — Deepening Week 1 Topics
+
+---
+
+#### Prompt 5: Real HTTP integration + Context pattern (mentor-directed deepening)
+
+**Context:** Mentor asked to deepen Week 1 concepts rather than move to Week 2. I 
+reviewed my work against the doc's Topics list (not just the Assignment checklist, 
+which was already fully complete) and identified one topic area not yet exercised: 
+the contact form's submission was mocked (no real HTTP call), and state management 
+topics (lifting state / Context) were untouched. Neither was required by the 
+Assignment checklist, but both are listed under Week 1 Topics.
+
+**Prompt used:**
+Context: Continuing the Week 1 Next.js + TypeScript project. Core assignment checklist 
+is done (routing, layout, form validation, lint, tests, prompts.md). My mentor asked me 
+to deepen my understanding of Week 1 topics, and I identified two things
+1. The contact form's submit is currently mocked (fake setTimeout) — no real HTTP 
+   call or network error handling.
+2. State management topics (lifting state, Context) are only partially exercised — 
+   everything so far uses local component state.
+
+Task, step by step:
+
+1. Replace the mocked contact form submission with a real HTTP call:
+   - Create a Next.js Route Handler at app/api/contact/route.ts that accepts a POST 
+     request, validates the body with the same Zod schema (import from lib/schemas/contact.ts), 
+     and returns a mock success response (simulate a small delay server-side too).
+   - Update the contact form to POST to this route using fetch, instead of the fake 
+     setTimeout.
+   - Add proper states: loading (submit button shows pending state), success (existing 
+     success UI), and error (show a clear error message if the request fails — also 
+     simulate an error case I can trigger for testing, e.g. if email contains "fail@").
+
+2. Add a small, genuine Context example to exercise lifting state / Context topics:
+   - Create a simple ToastContext (components/toast-context.tsx or similar) that lets 
+     any component trigger a toast notification.
+   - Use it to show a toast when the contact form succeeds or fails, in addition to 
+     the inline success/error UI.
+   - Keep this scoped and simple — it should clearly demonstrate the Context pattern 
+     (provider + hook), not be over-engineered.
+
+3. Extend the test suite:
+   - Add a test for the API error path (simulate a failed fetch, assert the error 
+     message renders).
+   - Add a test for the loading state (submit button shows pending state while the 
+     request is in flight).
+   - Keep total test count at 5+ (currently at 3).
+
+Show me the plan before generating code. Explain how the Route Handler + fetch flow 
+works and how the Context is wired in. Run lint, format check, and the full test suite 
+after, confirm everything is clean.
+
+**What it generated:**
+- `app/api/contact/route.ts` — Next.js Route Handler, re-validates with the same Zod
+  schema server-side (defense in depth), simulates a server delay, returns a 502 error
+  when the email contains "fail@" for testable error handling
+- `lib/api/contact.ts` — typed fetch wrapper with a custom `ContactApiError`
+- Form updated to POST to the real API, with loading/success/error states
+- `components/toast-context.tsx` — `ToastProvider` + `useToast` hook, wired via a
+  `Providers` client wrapper in the root layout (keeps layout itself a server component)
+- 2 new tests: API error path (mocked fetch rejection), loading state (deferred promise)
+  — total 5/5 passing
+
+**Review notes:**
+- This was self-identified, not assigned directly — I cross-checked my work against
+  the doc's Topics list (separate from the Assignment checklist, which was already
+  fully complete) and identified an unexercised topic area after my mentor said to
+  "deepen concepts" rather than move to Week 2.
+- Manually verified both paths: valid submission (loading → success + toast) and the
+  `fail@` error path (loading → inline error + error toast).
+- Reviewed the Route Handler and Context implementation to confirm I understand the
+  flow, not just that tests pass.
+- `npm test`, `npm run lint`, `npm run format:check` all clean.
+
+
+---
+
+#### Prompt 6: Edge-case test coverage
+
+**Prompt used:**
+Context: Continuing the Week 1 Next.js project. The contact form now has 5 passing 
+tests (render, validation, success, API error, loading). I want to strengthen edge-case 
+coverage on the Zod validation to make the test suite more thorough.
+
+Task: Add tests for the following edge cases on the contact form:
+1. Whitespace-only input in each field (e.g., name = "   ") should be treated as 
+   empty and show the "required" error, not pass validation.
+2. Very long input (e.g., a 500+ character message) should be accepted without 
+   breaking the UI or validation — confirm no unexpected truncation or errors, 
+   unless a max length is intentionally desired (if so, add a reasonable max length 
+   to the Zod schema, e.g. 1000 chars for message, and test that exceeding it shows 
+   an error).
+3. Malformed email edge cases beyond a simple missing "@" — e.g. "test@", "@test.com", 
+   "test @test.com" (space) — confirm all correctly show "Invalid email".
+
+If adding a max length to the schema, keep it consistent between client (Zod) and 
+server (Route Handler re-validation) since both currently share the same schema.
+
+Run the full test suite, lint, and format check after. Confirm everything passes.
+
+**What it generated:**
+- Shared `CONTACT_LIMITS` constants in `lib/schemas/contact.ts` (name: 100, email: 254,
+  message: 1000) — kept client and server schema in sync since both import from the
+  same file
+- 6 new tests: whitespace-only fields, long-message acceptance, max-length rejection,
+  and three malformed-email edge cases
+- Total: 11/11 tests passing
+
+**Review notes:**
+- Deliberately pushed test coverage beyond the doc's stated minimum (3+) to cover
+  realistic edge cases a user could actually trigger, not just the happy path.
+- Verified the max-length limit is enforced identically on client (Zod) and server
+  (Route Handler re-validation), since duplicating the constant would risk drift.
+- `npm test`, `npm run lint`, `npm run format:check` all clean.
