@@ -4,21 +4,17 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
+import { useToast } from '@/components/toast-context';
+import { ContactApiError, submitContact } from '@/lib/api/contact';
 import {
   contactFormSchema,
   type ContactFormValues,
 } from '@/lib/schemas/contact';
 
-const MOCK_SUBMIT_DELAY_MS = 700;
-
-async function mockSubmit(): Promise<void> {
-  await new Promise((resolve) => {
-    setTimeout(resolve, MOCK_SUBMIT_DELAY_MS);
-  });
-}
-
 export function ContactForm() {
+  const { showToast } = useToast();
   const [isSuccess, setIsSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
     register,
@@ -35,10 +31,26 @@ export function ContactForm() {
     },
   });
 
-  async function onSubmit(): Promise<void> {
-    await mockSubmit();
-    setIsSuccess(true);
-    reset();
+  async function onSubmit(values: ContactFormValues): Promise<void> {
+    setSubmitError(null);
+
+    try {
+      await submitContact(values);
+      setIsSuccess(true);
+      reset();
+      showToast({
+        message: 'Message sent successfully.',
+        variant: 'success',
+      });
+    } catch (error) {
+      const message =
+        error instanceof ContactApiError
+          ? error.message
+          : 'Something went wrong. Please try again.';
+
+      setSubmitError(message);
+      showToast({ message, variant: 'error' });
+    }
   }
 
   if (isSuccess) {
@@ -46,8 +58,7 @@ export function ContactForm() {
       <div className="flex flex-col gap-4" role="status">
         <h2 className="text-xl font-semibold tracking-tight">Message sent</h2>
         <p className="max-w-xl text-base leading-7 text-foreground/70">
-          Thanks for reaching out. This is a mock submission — no message was
-          actually delivered.
+          Thanks for reaching out. Your message was accepted by the contact API.
         </p>
         <button
           type="button"
@@ -67,6 +78,15 @@ export function ContactForm() {
       className="flex w-full max-w-xl flex-col gap-6"
       aria-label="Contact form"
     >
+      {submitError ? (
+        <p
+          role="alert"
+          className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+        >
+          {submitError}
+        </p>
+      ) : null}
+
       <div className="flex flex-col gap-2">
         <label htmlFor="name" className="text-sm font-medium">
           Name

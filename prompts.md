@@ -2,7 +2,7 @@
 
 ## Week 1 — Frontend Fundamentals
 
-### Day 1 — Aug 11, 2026
+### Day 1 — Aug 10, 2026
 
 ---
 

@@ -1,12 +1,53 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import type { ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ContactForm } from '@/components/contact-form';
+import { ToastProvider } from '@/components/toast-context';
+
+function renderWithProviders(ui: ReactElement) {
+  return render(<ToastProvider>{ui}</ToastProvider>);
+}
+
+async function fillValidForm(
+  user: ReturnType<typeof userEvent.setup>,
+  overrides?: Partial<{ name: string; email: string; message: string }>,
+): Promise<void> {
+  await user.type(
+    screen.getByLabelText(/name/i),
+    overrides?.name ?? 'Ada Lovelace',
+  );
+  await user.type(
+    screen.getByLabelText(/email/i),
+    overrides?.email ?? 'ada@example.com',
+  );
+  await user.type(
+    screen.getByLabelText(/message/i),
+    overrides?.message ?? 'Looking forward to working with the team.',
+  );
+}
 
 describe('ContactForm', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it('renders name, email, and message fields', () => {
-    render(<ContactForm />);
+    renderWithProviders(<ContactForm />);
 
     expect(screen.getByLabelText(/name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
@@ -14,7 +55,7 @@ describe('ContactForm', () => {
   });
 
   it('shows validation errors when submitting an empty form', async () => {
-    render(<ContactForm />);
+    renderWithProviders(<ContactForm />);
 
     const form = screen.getByRole('form', { name: /contact form/i });
     const submitButton = screen.getByRole('button', { name: /send message/i });
@@ -32,14 +73,79 @@ describe('ContactForm', () => {
 
   it('submits successfully when all fields are filled with valid input', async () => {
     const user = userEvent.setup();
-    render(<ContactForm />);
+    renderWithProviders(<ContactForm />);
 
-    await user.type(screen.getByLabelText(/name/i), 'Ada Lovelace');
-    await user.type(screen.getByLabelText(/email/i), 'ada@example.com');
-    await user.type(
-      screen.getByLabelText(/message/i),
-      'Looking forward to working with the team.',
+    await fillValidForm(user);
+
+    const submitButton = screen.getByRole('button', { name: /send message/i });
+    await waitFor(() => {
+      expect(submitButton).toBeEnabled();
+    });
+
+    await user.click(submitButton);
+
+    expect(await screen.findByText('Message sent')).toBeInTheDocument();
+    expect(
+      screen.getByText(/accepted by the contact api/i),
+    ).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/contact',
+      expect.objectContaining({ method: 'POST' }),
     );
+  });
+
+  it('shows an error message when the API request fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: 'Simulated server failure. Please try again.',
+          }),
+          {
+            status: 502,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        ),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(<ContactForm />);
+
+    await fillValidForm(user, { email: 'fail@example.com' });
+
+    const submitButton = screen.getByRole('button', { name: /send message/i });
+    await waitFor(() => {
+      expect(submitButton).toBeEnabled();
+    });
+
+    await user.click(submitButton);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'Simulated server failure. Please try again.',
+    );
+    expect(screen.queryByText('Message sent')).not.toBeInTheDocument();
+  });
+
+  it('shows a pending state on the submit button while the request is in flight', async () => {
+    let resolveFetch!: (value: Response) => void;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveFetch = resolve;
+          }),
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(<ContactForm />);
+
+    await fillValidForm(user);
 
     const submitButton = screen.getByRole('button', { name: /send message/i });
     await waitFor(() => {
@@ -49,8 +155,16 @@ describe('ContactForm', () => {
     await user.click(submitButton);
 
     expect(
-      await screen.findByText('Message sent', {}, { timeout: 2000 }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/this is a mock submission/i)).toBeInTheDocument();
+      await screen.findByRole('button', { name: /sending/i }),
+    ).toBeDisabled();
+
+    resolveFetch(
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    expect(await screen.findByText('Message sent')).toBeInTheDocument();
   });
 });
