@@ -1,36 +1,132 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Week 1 — Frontend Fundamentals
 
-## Getting Started
+A small, production-minded Next.js app built for the **Arbisoft Internship Program 2026** (Web track).  
+Three routes, a shared layout, a validated contact form with a real API route, toast notifications via Context, and a focused Vitest suite.
 
-First, run the development server:
+---
+
+## Stack
+
+| Layer | Choice |
+| --- | --- |
+| Framework | Next.js (App Router) + React 19 |
+| Language | TypeScript (strict) |
+| Styling | Tailwind CSS |
+| Forms | react-hook-form + Zod |
+| Testing | Vitest + React Testing Library |
+| Quality | ESLint + Prettier |
+
+---
+
+## What's inside
+
+- **3 routes** — Home, About, Contact — with a persistent navbar and active-link highlighting
+- **Shared layout** — `Navbar` + `PageContainer`, clean folder structure (`app`, `components`, `lib`, `types`)
+- **Contact form** — client validation, disabled submit while invalid, loading / success / error states
+- **API route** — `POST /api/contact` re-validates with the same Zod schema (client + server stay in sync)
+- **Toast Context** — global success/error toasts without prop-drilling
+- **Custom 404** + per-page metadata
+- **11 unit tests** covering render, validation, API success/error, loading, and edge cases
+
+---
+
+## Quick start
 
 ```bash
+cd week-1
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm start` | Serve the production build |
+| `npm run lint` | ESLint |
+| `npm run format` | Prettier write |
+| `npm run format:check` | Prettier check |
+| `npm test` | Run the unit suite |
+| `npm run test:watch` | Vitest watch mode |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```text
+week-1/
+├── app/
+│   ├── layout.tsx          # Root layout + Providers
+│   ├── page.tsx            # Home
+│   ├── about/page.tsx
+│   ├── contact/page.tsx
+│   ├── not-found.tsx
+│   └── api/contact/route.ts
+├── components/
+│   ├── navbar.tsx
+│   ├── page-container.tsx
+│   ├── contact-form.tsx
+│   ├── contact-form.test.tsx
+│   ├── toast-context.tsx
+│   └── providers.tsx
+├── lib/
+│   ├── navigation.ts
+│   ├── schemas/contact.ts  # Shared Zod schema + limits
+│   └── api/contact.ts      # fetch helper
+└── types/
+    └── navigation.ts
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Contact form — how it works
 
-## Deploy on Vercel
+```text
+ContactForm
+  → Zod validates (trim, required, email, max lengths)
+  → POST /api/contact  (same schema on the server)
+  → success UI + toast   |   error UI + toast
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Try these in the UI**
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Input | Expected |
+| --- | --- |
+| Empty / whitespace-only fields | `"… is required"` errors, submit disabled |
+| `test@`, `@test.com`, `test @test.com` | `"Invalid email"` |
+| Message over 1000 characters | Max-length error |
+| Email containing `fail@` | Simulated `502` + error banner + toast |
+| Valid name, email, message | Success state + toast |
+
+Shared limits live in `lib/schemas/contact.ts` (`CONTACT_LIMITS`) so client and Route Handler never drift.
+
+---
+
+## Testing
+
+```bash
+npm test
+```
+
+Coverage focuses on **user-facing behavior** (labels, roles, visible copy) — not implementation internals.
+
+---
+
+## Design choices worth noting
+
+1. **Navbar is the only client island for routing** — pages stay Server Components where possible.
+2. **One Zod schema, two consumers** — form + API route, so validation rules can't diverge.
+3. **Toast via Context** — intentional Week 1 exercise of lifting state beyond local `useState`.
+4. **Strict TypeScript** — `strict`, `noUncheckedIndexedAccess`, `noImplicitReturns`, and friends.
+
+---
+
+## Prompts log
+
+AI-assisted work for this internship is documented in the repo-root [`prompts.md`](../prompts.md).
+
+---
+
+Built as part of Arbisoft Internship Program 2026 · Phase 1 · Week 1
