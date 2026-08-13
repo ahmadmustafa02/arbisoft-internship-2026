@@ -1,11 +1,11 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { useToast } from '@/components/toast-context';
-import { ContactApiError, submitContact } from '@/lib/api/contact';
+import { useSubmitContactMutation } from '@/lib/store/api';
+import { getContactErrorMessage } from '@/lib/store/errors';
 import {
   contactFormSchema,
   type ContactFormValues,
@@ -13,14 +13,14 @@ import {
 
 export function ContactForm() {
   const { showToast } = useToast();
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitContact, { isLoading, isSuccess, error, reset: resetMutation }] =
+    useSubmitContactMutation();
 
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isValid, isSubmitting },
+    formState: { errors, isValid },
   } = useForm<ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
     mode: 'onChange',
@@ -32,23 +32,15 @@ export function ContactForm() {
   });
 
   async function onSubmit(values: ContactFormValues): Promise<void> {
-    setSubmitError(null);
-
     try {
-      await submitContact(values);
-      setIsSuccess(true);
+      await submitContact(values).unwrap();
       reset();
       showToast({
         message: 'Message sent successfully.',
         variant: 'success',
       });
-    } catch (error) {
-      const message =
-        error instanceof ContactApiError
-          ? error.message
-          : 'Something went wrong. Please try again.';
-
-      setSubmitError(message);
+    } catch (submitError) {
+      const message = getContactErrorMessage(submitError);
       showToast({ message, variant: 'error' });
     }
   }
@@ -62,7 +54,10 @@ export function ContactForm() {
         </p>
         <button
           type="button"
-          onClick={() => setIsSuccess(false)}
+          onClick={() => {
+            resetMutation();
+            reset();
+          }}
           className="w-fit rounded-full bg-foreground px-5 py-3 text-sm font-medium text-background transition-colors hover:opacity-90"
         >
           Send another message
@@ -70,6 +65,8 @@ export function ContactForm() {
       </div>
     );
   }
+
+  const submitError = error ? getContactErrorMessage(error) : null;
 
   return (
     <form
@@ -148,10 +145,10 @@ export function ContactForm() {
 
       <button
         type="submit"
-        disabled={!isValid || isSubmitting}
+        disabled={!isValid || isLoading}
         className="w-fit rounded-full bg-foreground px-5 py-3 text-sm font-medium text-background transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {isSubmitting ? 'Sending…' : 'Send message'}
+        {isLoading ? 'Sending…' : 'Send message'}
       </button>
     </form>
   );

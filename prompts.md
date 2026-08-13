@@ -261,3 +261,42 @@ Run the full test suite, lint, and format check after. Confirm everything passes
 - Verified the max-length limit is enforced identically on client (Zod) and server
   (Route Handler re-validation), since duplicating the constant would risk drift.
 - `npm test`, `npm run lint`, `npm run format:check` all clean.
+
+
+---
+
+
+### Day 4 — Aug 13, 2026, Deepening Week 1 Topics
+
+#### Prompt 7: Refactor to Redux Toolkit + RTK Query (mentor-suggested)
+
+**Context:** Mentor suggested exploring Redux Toolkit and RTK Query. Refactored the 
+contact form's API call (previously a manual fetch wrapper with hand-written 
+loading/error state) to use RTK Query instead.
+
+**Prompt used:**
+[paste the RTK Query refactor prompt]
+
+**What it generated:**
+- `lib/store/api.ts` — RTK Query `createApi` with a `submitContact` mutation endpoint
+- `lib/store/store.ts` — minimal Redux store, exposing `makeStore` for test isolation
+- `lib/store/errors.ts` — maps RTK Query error shapes to user-facing messages
+- Redux `Provider` added alongside the existing `ToastProvider`
+- `contact-form.tsx` now uses `useSubmitContactMutation()` — `isLoading`/`isSuccess`/`error`
+  replace the manual `useState` I wrote earlier
+- `lib/api/contact.ts` (the manual fetch wrapper) removed entirely — kept one API path
+  instead of two, to avoid drift between a "real" and "legacy" implementation
+
+**Review notes:**
+- Before implementing, had it explain what RTK Query handles automatically vs. what I
+  was doing by hand — confirmed the actual value here for a single mutation is less
+  boilerplate and consistent async state, not caching (caching matters more for
+  repeated GET requests, which this app doesn't have yet).
+- Agreed with removing the manual fetch file rather than keeping both — a second
+  parallel API path serves no purpose in the app itself; documenting the comparison
+  here in prompts.md is the right place for it, not duplicate code.
+- Manually verified both the success and `fail@` error paths still work identically
+  to before the refactor.
+- `npm test` (11/11), `npm run lint`, `npm run format:check` all clean.
+
+

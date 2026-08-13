@@ -1,14 +1,22 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
+import { Provider } from 'react-redux';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ContactForm } from '@/components/contact-form';
 import { ToastProvider } from '@/components/toast-context';
 import { CONTACT_LIMITS } from '@/lib/schemas/contact';
+import { makeStore } from '@/lib/store/store';
 
 function renderWithProviders(ui: ReactElement) {
-  return render(<ToastProvider>{ui}</ToastProvider>);
+  const store = makeStore();
+
+  return render(
+    <Provider store={store}>
+      <ToastProvider>{ui}</ToastProvider>
+    </Provider>,
+  );
 }
 
 async function fillValidForm(
@@ -34,7 +42,7 @@ describe('ContactForm', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ ok: true }), {
+        new Response(JSON.stringify({ ok: true, message: 'ok' }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         }),
@@ -89,10 +97,11 @@ describe('ContactForm', () => {
     expect(
       screen.getByText(/accepted by the contact api/i),
     ).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith(
-      '/api/contact',
-      expect.objectContaining({ method: 'POST' }),
-    );
+
+    const request = vi.mocked(fetch).mock.calls[0]?.[0];
+    expect(request).toBeInstanceOf(Request);
+    expect((request as Request).url).toMatch(/\/api\/contact$/);
+    expect((request as Request).method).toBe('POST');
   });
 
   it('shows an error message when the API request fails', async () => {
@@ -160,7 +169,7 @@ describe('ContactForm', () => {
     ).toBeDisabled();
 
     resolveFetch(
-      new Response(JSON.stringify({ ok: true }), {
+      new Response(JSON.stringify({ ok: true, message: 'ok' }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       }),
@@ -213,14 +222,16 @@ describe('ContactForm', () => {
 
     expect(await screen.findByText('Message sent')).toBeInTheDocument();
     expect(screen.queryByText(/must be at most/i)).not.toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith(
-      '/api/contact',
-      expect.objectContaining({
-        body: JSON.stringify({
-          name: 'Ada Lovelace',
-          email: 'ada@example.com',
-          message: longMessage,
-        }),
+
+    const request = vi.mocked(fetch).mock.calls[0]?.[0];
+    expect(request).toBeInstanceOf(Request);
+    expect((request as Request).url).toMatch(/\/api\/contact$/);
+    expect((request as Request).method).toBe('POST');
+    await expect((request as Request).clone().text()).resolves.toBe(
+      JSON.stringify({
+        name: 'Ada Lovelace',
+        email: 'ada@example.com',
+        message: longMessage,
       }),
     );
   });

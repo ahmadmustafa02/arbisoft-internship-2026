@@ -7,14 +7,14 @@ Three routes, a shared layout, a validated contact form with a real API route, t
 
 ## Stack
 
-| Layer | Choice |
-| --- | --- |
+| Layer     | Choice                          |
+| --------- | ------------------------------- |
 | Framework | Next.js (App Router) + React 19 |
-| Language | TypeScript (strict) |
-| Styling | Tailwind CSS |
-| Forms | react-hook-form + Zod |
-| Testing | Vitest + React Testing Library |
-| Quality | ESLint + Prettier |
+| Language  | TypeScript (strict)             |
+| Styling   | Tailwind CSS                    |
+| Forms     | react-hook-form + Zod           |
+| Testing   | Vitest + React Testing Library  |
+| Quality   | ESLint + Prettier               |
 
 ---
 
@@ -40,16 +40,16 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-| Script | What it does |
-| --- | --- |
-| `npm run dev` | Start the dev server |
-| `npm run build` | Production build |
-| `npm start` | Serve the production build |
-| `npm run lint` | ESLint |
-| `npm run format` | Prettier write |
-| `npm run format:check` | Prettier check |
-| `npm test` | Run the unit suite |
-| `npm run test:watch` | Vitest watch mode |
+| Script                 | What it does               |
+| ---------------------- | -------------------------- |
+| `npm run dev`          | Start the dev server       |
+| `npm run build`        | Production build           |
+| `npm start`            | Serve the production build |
+| `npm run lint`         | ESLint                     |
+| `npm run format`       | Prettier write             |
+| `npm run format:check` | Prettier check             |
+| `npm test`             | Run the unit suite         |
+| `npm run test:watch`   | Vitest watch mode          |
 
 ---
 
@@ -92,13 +92,13 @@ ContactForm
 
 **Try these in the UI**
 
-| Input | Expected |
-| --- | --- |
-| Empty / whitespace-only fields | `"… is required"` errors, submit disabled |
-| `test@`, `@test.com`, `test @test.com` | `"Invalid email"` |
-| Message over 1000 characters | Max-length error |
-| Email containing `fail@` | Simulated `502` + error banner + toast |
-| Valid name, email, message | Success state + toast |
+| Input                                  | Expected                                  |
+| -------------------------------------- | ----------------------------------------- |
+| Empty / whitespace-only fields         | `"… is required"` errors, submit disabled |
+| `test@`, `@test.com`, `test @test.com` | `"Invalid email"`                         |
+| Message over 1000 characters           | Max-length error                          |
+| Email containing `fail@`               | Simulated `502` + error banner + toast    |
+| Valid name, email, message             | Success state + toast                     |
 
 Shared limits live in `lib/schemas/contact.ts` (`CONTACT_LIMITS`) so client and Route Handler never drift.
 
