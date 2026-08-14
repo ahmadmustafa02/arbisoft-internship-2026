@@ -7,16 +7,12 @@ import {
 } from '@reduxjs/toolkit/query/react';
 
 import type { ContactFormValues } from '@/lib/schemas/contact';
+import type { CreateTodoBody, Todo } from '@/types/todo';
 
-/** Matches the Route Handler success JSON. */
+/** Matches the contact Route Handler success JSON. */
 export interface ContactSuccessResponse {
   ok: true;
   message: string;
-}
-
-/** Matches the Route Handler error JSON. */
-export interface ContactErrorResponse {
-  error: string;
 }
 
 /**
@@ -37,12 +33,13 @@ const dynamicBaseQuery: BaseQueryFn<
 };
 
 /**
- * RTK Query API slice for contact submission.
- * Replaces the hand-written fetch wrapper previously in lib/api/contact.ts.
+ * Shared RTK Query API slice (contact + todos).
+ * Todo mutations use onQueryStarted + updateQueryData for optimistic UI.
  */
-export const contactApi = createApi({
-  reducerPath: 'contactApi',
+export const api = createApi({
+  reducerPath: 'api',
   baseQuery: dynamicBaseQuery,
+  tagTypes: ['Todos'],
   endpoints: (builder) => ({
     submitContact: builder.mutation<ContactSuccessResponse, ContactFormValues>({
       query: (body) => ({
@@ -51,7 +48,100 @@ export const contactApi = createApi({
         body,
       }),
     }),
+
+    getTodos: builder.query<Todo[], void>({
+      query: () => 'api/todos',
+      providesTags: ['Todos'],
+    }),
+
+    addTodo: builder.mutation<Todo, CreateTodoBody>({
+      query: (body) => ({
+        url: 'api/todos',
+        method: 'POST',
+        body,
+      }),
+      async onQueryStarted({ text }, { dispatch, queryFulfilled }) {
+        const tempId = `temp-${Date.now()}`;
+        const patchResult = dispatch(
+          api.util.updateQueryData('getTodos', undefined, (draft) => {
+            draft.push({
+              id: tempId,
+              text: text.trim(),
+              completed: false,
+            });
+          }),
+        );
+
+        try {
+          const { data: created } = await queryFulfilled;
+          // Replace the temp row with the real server todo (real id).
+          dispatch(
+            api.util.updateQueryData('getTodos', undefined, (draft) => {
+              const index = draft.findIndex((todo) => todo.id === tempId);
+              if (index !== -1) {
+                draft[index] = created;
+              }
+            }),
+          );
+        } catch {
+          patchResult.undo();
+        }
+      },
+    }),
+
+    toggleTodo: builder.mutation<Todo, { id: string; completed: boolean }>({
+      query: ({ id, completed }) => ({
+        url: `api/todos/${id}`,
+        method: 'PATCH',
+        body: { completed },
+      }),
+      async onQueryStarted({ id, completed }, { dispatch, queryFulfilled }) {
+        const patchResult = dispatch(
+          api.util.updateQueryData('getTodos', undefined, (draft) => {
+            const todo = draft.find((item) => item.id === id);
+            if (todo) {
+              todo.completed = completed;
+            }
+          }),
+        );
+
+        try {
+          await queryFulfilled;
+        } catch {
+          patchResult.undo();
+        }
+      },
+    }),
+
+    deleteTodo: builder.mutation<{ ok: true }, string>({
+      query: (id) => ({
+        url: `api/todos/${id}`,
+        method: 'DELETE',
+      }),
+      async onQueryStarted(id, { dispatch, queryFulfilled }) {
+        const patchResult = dispatch(
+          api.util.updateQueryData('getTodos', undefined, (draft) => {
+            const index = draft.findIndex((todo) => todo.id === id);
+            if (index !== -1) {
+              draft.splice(index, 1);
+            }
+          }),
+        );
+
+        try {
+          await queryFulfilled;
+        } catch {
+          patchResult.undo();
+        }
+      },
+    }),
   }),
 });
 
-export const { useSubmitContactMutation } = contactApi;
+export const {
+  useSubmitContactMutation,
+  useGetTodosQuery,
+  useAddTodoMutation,
+  useToggleTodoMutation,
+  useDeleteTodoMutation,
+} = api;

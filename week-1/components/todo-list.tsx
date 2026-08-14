@@ -1,0 +1,129 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+
+import {
+  useAddTodoMutation,
+  useDeleteTodoMutation,
+  useGetTodosQuery,
+  useToggleTodoMutation,
+} from '@/lib/store/api';
+
+export function TodoList() {
+  const { data: todos = [], isLoading, isError, error } = useGetTodosQuery();
+  const [addTodo, { isLoading: isAdding }] = useAddTodoMutation();
+  const [toggleTodo] = useToggleTodoMutation();
+  const [deleteTodo] = useDeleteTodoMutation();
+  const [text, setText] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+
+  async function handleAdd(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    const trimmed = text.trim();
+    if (!trimmed) {
+      setFormError('Todo text is required.');
+      return;
+    }
+
+    setFormError(null);
+    setText('');
+
+    try {
+      await addTodo({ text: trimmed }).unwrap();
+    } catch {
+      setFormError(
+        'Add failed — the optimistic item was rolled back. Try without "fail" in the text.',
+      );
+    }
+  }
+
+  return (
+    <div className="flex w-full max-w-xl flex-col gap-6">
+      <form onSubmit={handleAdd} className="flex flex-col gap-3 sm:flex-row">
+        <label htmlFor="todo-text" className="sr-only">
+          New todo
+        </label>
+        <input
+          id="todo-text"
+          type="text"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          placeholder="What needs doing?"
+          className="flex-1 rounded-md border border-black/15 bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-foreground dark:border-white/20"
+        />
+        <button
+          type="submit"
+          disabled={isAdding}
+          className="rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {isAdding ? 'Adding…' : 'Add'}
+        </button>
+      </form>
+
+      {formError ? (
+        <p role="alert" className="text-sm text-red-600">
+          {formError}
+        </p>
+      ) : null}
+
+      {isLoading ? (
+        <p className="text-sm text-foreground/60">Loading todos…</p>
+      ) : null}
+
+      {isError ? (
+        <p role="alert" className="text-sm text-red-600">
+          Failed to load todos
+          {error && 'status' in error ? ` (${String(error.status)})` : ''}.
+        </p>
+      ) : null}
+
+      {!isLoading && !isError ? (
+        <ul className="flex flex-col gap-2" aria-label="Todo list">
+          {todos.length === 0 ? (
+            <li className="text-sm text-foreground/60">No todos yet.</li>
+          ) : (
+            todos.map((todo) => (
+              <li
+                key={todo.id}
+                className="flex items-center gap-3 rounded-md border border-black/10 px-3 py-2 dark:border-white/10"
+              >
+                <input
+                  id={`todo-${todo.id}`}
+                  type="checkbox"
+                  checked={todo.completed}
+                  onChange={(event) => {
+                    void toggleTodo({
+                      id: todo.id,
+                      completed: event.target.checked,
+                    });
+                  }}
+                  className="size-4 accent-foreground"
+                />
+                <label
+                  htmlFor={`todo-${todo.id}`}
+                  className={`flex-1 text-sm ${
+                    todo.completed
+                      ? 'text-foreground/50 line-through'
+                      : 'text-foreground'
+                  }`}
+                >
+                  {todo.text}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void deleteTodo(todo.id);
+                  }}
+                  className="text-sm text-foreground/60 transition-colors hover:text-red-600"
+                  aria-label={`Delete ${todo.text}`}
+                >
+                  Delete
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      ) : null}
+    </div>
+  );
+}

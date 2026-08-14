@@ -1,6 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 
-import { contactApi } from '@/lib/store/api';
+import { api } from '@/lib/store/api';
 
 /**
  * Factory so tests can create an isolated store per render
@@ -9,10 +9,10 @@ import { contactApi } from '@/lib/store/api';
 export function makeStore() {
   return configureStore({
     reducer: {
-      [contactApi.reducerPath]: contactApi.reducer,
+      [api.reducerPath]: api.reducer,
     },
     middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware().concat(contactApi.middleware),
+      getDefaultMiddleware().concat(api.middleware),
   });
 }
 
