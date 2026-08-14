@@ -300,3 +300,188 @@ loading/error state) to use RTK Query instead.
 - `npm test` (11/11), `npm run lint`, `npm run format:check` all clean.
 
 
+---
+
+### Day 5 — Aug 14, 2026, Deepening Week 1 Topics
+
+
+
+#### Prompt 8: Todo list with RTK Query optimistic updates (mentor-suggested)
+
+**Context:** Mentor asked whether I'd explored optimistic updates in RTK Query. Since 
+the contact form doesn't have cached/list data to update optimistically, he suggested 
+building a small todo list feature (add/update/delete) to properly demonstrate the 
+pattern.
+
+**Prompt used:**
+Context: Continuing the same Week 1 Next.js + TypeScript project. It already has 
+RTK Query set up (lib/store/api.ts, lib/store/store.ts) for the contact form mutation. 
+My mentor asked me to build a small todo list feature to properly demonstrate RTK 
+Query's optimistic updates — add, update (toggle complete), and delete, each done 
+optimistically.
+
+Task, step by step:
+
+1. Add a new route at /todos (app/todos/page.tsx), linked from the navbar, using the 
+   existing PageContainer pattern for visual consistency.
+
+2. Since there's no real backend/database yet, create a simple in-memory mock API 
+   using Next.js Route Handlers (app/api/todos/route.ts for list/create, 
+   app/api/todos/[id]/route.ts for update/delete) backed by an in-memory array on 
+   the server (fine for this exercise — no persistence needed, resets on server 
+   restart).
+
+3. Extend lib/store/api.ts with a new set of endpoints on the same RTK Query api slice:
+   - getTodos (query) — fetch the list
+   - addTodo (mutation) — optimistically add the new todo to the cached list before 
+     the server confirms, roll back if the request fails
+   - toggleTodo (mutation) — optimistically toggle a todo's completed state in the 
+     cache immediately, roll back on failure
+   - deleteTodo (mutation) — optimistically remove the todo from the cached list 
+     immediately, roll back (re-insert) on failure
+   Use RTK Query's onQueryStarted with cache.updateQueryData for all three optimistic 
+   updates — this is the main thing I want to understand and demonstrate.
+
+4. Build a simple UI: a text input + "Add" button, and a list of todos each with a 
+   checkbox (toggle complete) and a delete button. Show a subtle visual difference 
+   for completed todos (e.g., strikethrough).
+
+5. Add a way to actually observe/demo the optimistic behavior — e.g., add a small 
+   artificial server-side delay (~800ms) on all three mutations so the optimistic 
+   update is visibly ahead of the server response. Also add a way to simulate a 
+   failure (e.g., if a todo's text contains "fail", the add request errors) so I can 
+   see the rollback happen.
+
+6. Write a few tests for the todo feature covering: optimistic add appears immediately 
+   (before the mocked delay resolves), and a failed add rolls back correctly.
+
+Show me the plan first, and clearly explain how onQueryStarted + updateQueryData work 
+together to achieve the optimistic update and rollback — I want to actually understand 
+the mechanism, not just see it work.
+
+Run lint, format check, and the test suite after. Confirm everything is clean.
+
+**What it generated:**
+- `/todos` route with an in-memory mock API (Next.js Route Handlers, no real database
+  needed for this exercise)
+- Three RTK Query mutations (`addTodo`, `toggleTodo`, `deleteTodo`), each using
+  `onQueryStarted` to optimistically edit the cached `getTodos` list via
+  `updateQueryData`, before the server responds
+- An artificial ~800ms delay on all mutations to make the optimistic-then-confirmed
+  gap visible, plus a simulated failure path (todo text containing "fail") to trigger
+  `patchResult.undo()` and demonstrate rollback
+- 2 new tests: optimistic add appears before the delay resolves, and a failed add
+  rolls back correctly — total 13/13 passing
+
+**Review notes:**
+- Had it explain the onQueryStarted → updateQueryData → undo() mechanism in plain
+  terms before implementing, specifically asked it to walk through how the "lie to
+  the UI first, then confirm or undo" pattern works.
+- Manually verified the actual behavior in-browser rather than trusting test output
+  alone: added a normal todo (appeared instantly), added one with "fail" in the text
+  (appeared, then visibly rolled back after the delay), toggled and deleted todos
+  (same instant-then-confirmed pattern).
+- Read through the `addTodo` mutation's `onQueryStarted` block directly to confirm I
+  understand what it's doing, not just that the demo looks right.
+- `npm test`, `npm run lint`, `npm run format:check` all clean.
+
+
+---
+#### Prompt 9: Tag-based cache invalidation (self-directed extension)
+
+**Context:** After implementing optimistic updates, I recognized this covers only 
+half of RTK Query's caching model. I added tag-based invalidation as the complementary 
+pattern, without being explicitly asked, to understand and demonstrate both approaches.
+
+**Prompt used:**
+Context: Continuing the same Week 1 Next.js + TypeScript project. RTK Query is already 
+set up with optimistic updates for the todo list (add/toggle/delete). I want to also 
+add RTK Query's other core caching pattern — tag-based invalidation — since it's the 
+more commonly-used approach and I want to understand both, not just optimistic updates.
+
+Task, step by step:
+
+1. Add `tagTypes: ['Todo']` to the existing RTK Query API slice (lib/store/api.ts).
+
+2. Update `getTodos` to use `providesTags` — tag the returned list so RTK Query knows 
+   which cached data corresponds to todos (e.g., a general 'LIST' tag plus per-item 
+   tags using each todo's id).
+
+3. For `addTodo`, `toggleTodo`, and `deleteTodo`: alongside the existing optimistic 
+   `onQueryStarted` logic, also add `invalidatesTags` so that if a mutation ever runs 
+   without going through the optimistic path (or as a safety net after success), RTK 
+   Query knows to refetch stale data automatically.
+
+4. Explain clearly, before writing code: how tag-based invalidation differs from 
+   optimistic updates — what problem each one solves, and why you'd use both together 
+   rather than picking one. I want to understand when a real app would lean on 
+   invalidation vs. optimistic updates vs. both.
+
+5. Add a small way to actually observe this working — e.g., a "Refresh" button that 
+   manually triggers a refetch, or simulate a second "client" (like another browser 
+   tab conceptually) to show that tag invalidation keeps data in sync. Keep this 
+   simple, don't over-build it.
+
+6. Update or add a test confirming the cache is invalidated/refetched correctly.
+
+Show me the plan first. Run lint, format check, and the full test suite after. Confirm 
+everything is clean.
+**What it generated:**
+- `tagTypes: ['Todo']` with a `LIST` tag plus per-item tags on `getTodos`
+- `invalidatesTags` added to all three mutations, alongside the existing optimistic
+  `onQueryStarted` logic (both work together, not as alternatives)
+- A manual "Refresh" button using `useGetTodosQuery()`'s `refetch()`
+- A new test confirming a successful add triggers a follow-up GET (invalidation refetch)
+
+**Review notes:**
+- Had it explain, before implementing, exactly when to use optimistic updates vs. tag
+  invalidation vs. both — the key distinction: optimistic updates give instant UI
+  feedback, tags act as a correctness net that reconciles the cache with the server
+  after success. Rollback (failure) is handled by `undo()`, not by invalidation.
+- Verified this live via the browser Network tab: successful add shows POST → GET
+  (invalidation refetch); a failed ("fail") add shows POST only, rolls back, no
+  follow-up GET — matches the explained behavior exactly.
+- Confirmed Refresh triggers a manual GET independent of any mutation.
+- `npm test` (14/14), `npm run lint`, `npm run format:check` all clean.
+
+
+---
+
+#### Prompt 10: Toast feedback on todo mutations (consistency pass)
+
+**Prompt used:**
+Context: Continuing the same Week 1 project. The contact form already shows toast 
+notifications (via ToastContext) on success/error. The todo list currently rolls back 
+optimistic updates on failure (the "fail" text case) but doesn't show any toast 
+notification when that happens — inconsistent with the rest of the app.
+
+Task: Add toast notifications to the todo list mutations (addTodo, toggleTodo, 
+deleteTodo) using the existing useToast() hook:
+- On mutation failure (after rollback), show an error toast (e.g., "Couldn't add 
+  todo, please try again").
+- Optionally, on successful add, show a brief success toast for consistency with 
+  the contact form (keep it subtle, don't overdo it — toggling/deleting probably 
+  doesn't need a toast every time, just errors matter most).
+
+Wire this into the existing onQueryStarted blocks in lib/store/api.ts (call showToast 
+in the catch/rollback branch), or in the component if that's cleaner given the current 
+structure — your call, explain which approach and why.
+
+Run lint, format check, and the test suite after. Confirm everything is clean.
+
+**What it generated:**
+- Toast calls placed in the component (near `.unwrap()`), not inside `onQueryStarted`
+  in the API slice — reasoning: `useToast()` depends on React Context, which isn't
+  accessible from RTK Query's slice code (it runs outside the component tree)
+- Success toast on add ("Todo added"), error toast on any failed mutation after
+  rollback, no toast on toggle/delete success (intentional, avoids noise)
+
+**Review notes:**
+- Agreed with keeping optimistic rollback logic in RTK Query and UI feedback in the
+  component — matches the existing pattern from the contact form rather than
+  introducing a new one.
+- Verified manually: normal add shows success toast, "fail" add shows rollback +
+  error toast, toggle/delete stay silent on success as intended.
+- `npm test` (14/14), `npm run lint`, `npm run format:check` all clean.
+
+
