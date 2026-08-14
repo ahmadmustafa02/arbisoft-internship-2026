@@ -34,12 +34,12 @@ const dynamicBaseQuery: BaseQueryFn<
 
 /**
  * Shared RTK Query API slice (contact + todos).
- * Todo mutations use onQueryStarted + updateQueryData for optimistic UI.
+ * Todos use optimistic onQueryStarted + tag invalidation as a refetch safety net.
  */
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: dynamicBaseQuery,
-  tagTypes: ['Todos'],
+  tagTypes: ['Todo'],
   endpoints: (builder) => ({
     submitContact: builder.mutation<ContactSuccessResponse, ContactFormValues>({
       query: (body) => ({
@@ -51,7 +51,13 @@ export const api = createApi({
 
     getTodos: builder.query<Todo[], void>({
       query: () => 'api/todos',
-      providesTags: ['Todos'],
+      providesTags: (result) =>
+        result
+          ? [
+              ...result.map(({ id }) => ({ type: 'Todo' as const, id })),
+              { type: 'Todo', id: 'LIST' },
+            ]
+          : [{ type: 'Todo', id: 'LIST' }],
     }),
 
     addTodo: builder.mutation<Todo, CreateTodoBody>({
@@ -60,6 +66,7 @@ export const api = createApi({
         method: 'POST',
         body,
       }),
+      invalidatesTags: [{ type: 'Todo', id: 'LIST' }],
       async onQueryStarted({ text }, { dispatch, queryFulfilled }) {
         const tempId = `temp-${Date.now()}`;
         const patchResult = dispatch(
@@ -95,6 +102,10 @@ export const api = createApi({
         method: 'PATCH',
         body: { completed },
       }),
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: 'Todo', id },
+        { type: 'Todo', id: 'LIST' },
+      ],
       async onQueryStarted({ id, completed }, { dispatch, queryFulfilled }) {
         const patchResult = dispatch(
           api.util.updateQueryData('getTodos', undefined, (draft) => {
@@ -118,6 +129,7 @@ export const api = createApi({
         url: `api/todos/${id}`,
         method: 'DELETE',
       }),
+      invalidatesTags: [{ type: 'Todo', id: 'LIST' }],
       async onQueryStarted(id, { dispatch, queryFulfilled }) {
         const patchResult = dispatch(
           api.util.updateQueryData('getTodos', undefined, (draft) => {

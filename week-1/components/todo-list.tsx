@@ -10,7 +10,14 @@ import {
 } from '@/lib/store/api';
 
 export function TodoList() {
-  const { data: todos = [], isLoading, isError, error } = useGetTodosQuery();
+  const {
+    data: todos = [],
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useGetTodosQuery();
   const [addTodo, { isLoading: isAdding }] = useAddTodoMutation();
   const [toggleTodo] = useToggleTodoMutation();
   const [deleteTodo] = useDeleteTodoMutation();
@@ -39,6 +46,23 @@ export function TodoList() {
 
   return (
     <div className="flex w-full max-w-xl flex-col gap-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            void refetch();
+          }}
+          disabled={isFetching}
+          className="rounded-full border border-black/15 px-4 py-2 text-sm font-medium transition-colors hover:bg-black/[.04] disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:hover:bg-white/[.06]"
+        >
+          {isFetching && !isLoading ? 'Refreshing…' : 'Refresh'}
+        </button>
+        <p className="text-xs text-foreground/50">
+          Manual refetch — same path tag invalidation uses after a successful
+          mutation.
+        </p>
+      </div>
+
       <form onSubmit={handleAdd} className="flex flex-col gap-3 sm:flex-row">
         <label htmlFor="todo-text" className="sr-only">
           New todo

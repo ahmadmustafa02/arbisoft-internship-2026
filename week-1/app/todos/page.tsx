@@ -6,7 +6,7 @@ import { TodoList } from '@/components/todo-list';
 export const metadata: Metadata = {
   title: 'Todos',
   description:
-    'Todo list demo using RTK Query optimistic updates for add, toggle, and delete.',
+    'Todo list demo using RTK Query optimistic updates and tag-based cache invalidation.',
 };
 
 export default function TodosPage() {
@@ -15,12 +15,20 @@ export default function TodosPage() {
       <div className="flex flex-col gap-6 py-16">
         <h1 className="text-3xl font-semibold tracking-tight">Todos</h1>
         <p className="max-w-2xl text-base leading-7 text-foreground/70">
-          Mutations are optimistic: the UI updates immediately, then the
-          in-memory API confirms after ~800ms. Include the word{' '}
+          Mutations are optimistic (UI updates immediately), then{' '}
+          <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-sm dark:bg-white/[.08]">
+            invalidatesTags
+          </code>{' '}
+          refetches the list after success so the cache matches the server. The
+          in-memory API waits ~800ms — watch Network for POST/PATCH/DELETE then
+          a follow-up GET. Use{' '}
+          <strong className="font-medium text-foreground">Refresh</strong> to
+          refetch without a mutation. Include{' '}
           <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-sm dark:bg-white/[.08]">
             fail
           </code>{' '}
-          in a new todo to force a server error and watch the rollback.
+          in a new todo to force an error and watch optimistic rollback (no
+          invalidation refetch on failure).
         </p>
         <TodoList />
       </div>
