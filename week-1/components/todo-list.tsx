@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 
+import { useToast } from '@/components/toast-context';
 import {
   useAddTodoMutation,
   useDeleteTodoMutation,
@@ -10,6 +11,7 @@ import {
 } from '@/lib/store/api';
 
 export function TodoList() {
+  const { showToast } = useToast();
   const {
     data: todos = [],
     isLoading,
@@ -37,10 +39,40 @@ export function TodoList() {
 
     try {
       await addTodo({ text: trimmed }).unwrap();
+      showToast({
+        message: 'Todo added.',
+        variant: 'success',
+      });
     } catch {
       setFormError(
         'Add failed — the optimistic item was rolled back. Try without "fail" in the text.',
       );
+      showToast({
+        message: "Couldn't add todo, please try again.",
+        variant: 'error',
+      });
+    }
+  }
+
+  async function handleToggle(id: string, completed: boolean): Promise<void> {
+    try {
+      await toggleTodo({ id, completed }).unwrap();
+    } catch {
+      showToast({
+        message: "Couldn't update todo, please try again.",
+        variant: 'error',
+      });
+    }
+  }
+
+  async function handleDelete(id: string): Promise<void> {
+    try {
+      await deleteTodo(id).unwrap();
+    } catch {
+      showToast({
+        message: "Couldn't delete todo, please try again.",
+        variant: 'error',
+      });
     }
   }
 
@@ -116,10 +148,7 @@ export function TodoList() {
                   type="checkbox"
                   checked={todo.completed}
                   onChange={(event) => {
-                    void toggleTodo({
-                      id: todo.id,
-                      completed: event.target.checked,
-                    });
+                    void handleToggle(todo.id, event.target.checked);
                   }}
                   className="size-4 accent-foreground"
                 />
@@ -136,7 +165,7 @@ export function TodoList() {
                 <button
                   type="button"
                   onClick={() => {
-                    void deleteTodo(todo.id);
+                    void handleDelete(todo.id);
                   }}
                   className="text-sm text-foreground/60 transition-colors hover:text-red-600"
                   aria-label={`Delete ${todo.text}`}

@@ -5,6 +5,7 @@ import { Provider } from 'react-redux';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TodoList } from '@/components/todo-list';
+import { ToastProvider } from '@/components/toast-context';
 import { makeStore } from '@/lib/store/store';
 import type { Todo } from '@/types/todo';
 
@@ -37,7 +38,11 @@ function countTodosListGets(fetchMock: ReturnType<typeof vi.fn>): number {
 
 function renderWithProviders(ui: ReactElement) {
   const store = makeStore();
-  return render(<Provider store={store}>{ui}</Provider>);
+  return render(
+    <Provider store={store}>
+      <ToastProvider>{ui}</ToastProvider>
+    </Provider>,
+  );
 }
 
 describe('TodoList optimistic updates + tag invalidation', () => {
@@ -138,6 +143,9 @@ describe('TodoList optimistic updates + tag invalidation', () => {
     });
     expect(
       await screen.findByText(/optimistic item was rolled back/i),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(/couldn't add todo, please try again/i),
     ).toBeInTheDocument();
   });
 
