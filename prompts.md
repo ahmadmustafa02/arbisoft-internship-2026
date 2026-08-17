@@ -574,3 +574,69 @@ validation rejecting an invalid change.
 - Deliberately scoped auth out of this task (seeded user only) since Week 3 introduces
   JWT — documented this clearly rather than leaving it ambiguous.
 - Lint and build both pass clean.
+
+
+#### Prompt 2: Normalize Company into its own model (schema refinement)
+
+**Context:** After building the initial schema, reviewed it and noticed `company` 
+was a plain string field on Application — a design smell since the same company 
+could be entered inconsistently (e.g. "Google" vs "google"). Refactored it into a 
+proper Company model with a real relationship, rather than leaving it as-is.
+
+**Prompt used:**
+Context: Continuing the Week 2 Job Applications Tracker (Prisma + Next.js). Currently 
+`company` is a plain string field on the Application model. Reviewing the schema, I 
+realized this is a design smell — the same company could be entered inconsistently 
+("Google" vs "google" vs "Google Inc"), and a proper relational model would represent 
+Company as its own entity, since multiple applications can belong to the same company.
+
+Task, step by step:
+
+1. Add a `Company` model: id, name (unique), website (optional), createdAt.
+
+2. Change `Application.company` (string) to `Application.companyId` (relation to 
+   Company) — a proper foreign key relationship instead of a free-text field.
+
+3. Update the Prisma migration accordingly.
+
+4. Update the seed script: create a small set of Company records first, then link 
+   seeded applications to them via companyId instead of a plain string.
+
+5. Update the CRUD API for Application:
+   - On create/update, accept either an existing companyId or a company name — if 
+     the name doesn't exist yet, create it (find-or-create pattern), so the API 
+     stays easy to use from the client without requiring a separate "create company 
+     first" step.
+   - GET endpoints should include the related company's name (not just the id) in 
+     the response, since that's what's actually useful to display.
+
+6. Update the Zod validation schema to reflect this change.
+
+Show me the plan before writing code. Briefly explain the find-or-create pattern and 
+why normalizing Company this way is better than a plain string field. Run lint, confirm 
+the build still works, and re-run the same curl/Invoke-RestMethod checks (list, create, 
+invalid transition, valid transition, delete) to confirm nothing broke.
+
+**What it generated:**
+- New `Company` model (unique name, optional website), `Application.companyId` 
+  replacing the old string field
+- Find-or-create pattern: API accepts either `companyId` or `companyName` on 
+  create/update — Zod refine ensures exactly one is provided; if `companyName` 
+  doesn't match an existing company, one is created automatically
+- GET endpoints now return nested `company: { id, name, website }` instead of a 
+  plain string
+- Migration handled via reset + reseed (appropriate for local SQLite dev data, 
+  rather than a fragile backfill)
+
+**Review notes:**
+- Deliberately tested the find-or-create dedup logic directly: created two 
+  applications with the same companyName and confirmed both resolved to the same 
+  Company row rather than creating duplicates.
+- Re-ran the full verification suite after the schema change (list, create, invalid 
+  transition, valid transition, delete) to confirm nothing broke.
+- This wasn't part of the original schema design — logged as a separate follow-up 
+  entry rather than editing Prompt 1, since it reflects an honest second look at 
+  my own design, not the original plan.
+- Lint and build both clean.
+
+
