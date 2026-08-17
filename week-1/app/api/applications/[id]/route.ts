@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 
 import { AppError, handleRouteError, jsonError } from '@/lib/api/errors';
+import {
+  applicationCompanyInclude,
+  resolveCompanyId,
+} from '@/lib/applications/company';
 import { updateApplicationSchema } from '@/lib/applications/schema';
 import { assertStatusTransition } from '@/lib/applications/status';
 import { getSeedUserId } from '@/lib/applications/user';
@@ -18,7 +22,7 @@ async function getOwnedApplication(id: string, userId: string) {
 
 /**
  * GET /api/applications/[id]
- * Returns one application including related interviews.
+ * Returns one application including company + related interviews.
  */
 export async function GET(
   _request: Request,
@@ -31,6 +35,7 @@ export async function GET(
     const application = await prisma.application.findFirst({
       where: { id, userId },
       include: {
+        ...applicationCompanyInclude,
         interviews: {
           orderBy: { scheduledDate: 'asc' },
         },
@@ -50,6 +55,7 @@ export async function GET(
 /**
  * PATCH /api/applications/[id]
  * Partial update with status-transition validation.
+ * Company can be updated via companyId or companyName (find-or-create).
  */
 export async function PATCH(
   request: Request,
@@ -90,12 +96,21 @@ export async function PATCH(
       }
     }
 
+    let companyId: string | undefined;
+    if (
+      parsed.data.companyId !== undefined ||
+      parsed.data.companyName !== undefined
+    ) {
+      companyId = await resolveCompanyId({
+        companyId: parsed.data.companyId,
+        companyName: parsed.data.companyName,
+      });
+    }
+
     const application = await prisma.application.update({
       where: { id },
       data: {
-        ...(parsed.data.company !== undefined
-          ? { company: parsed.data.company }
-          : {}),
+        ...(companyId !== undefined ? { companyId } : {}),
         ...(parsed.data.role !== undefined ? { role: parsed.data.role } : {}),
         ...(parsed.data.status !== undefined
           ? { status: parsed.data.status }
@@ -107,6 +122,7 @@ export async function PATCH(
           ? { notes: parsed.data.notes }
           : {}),
       },
+      include: applicationCompanyInclude,
     });
 
     return NextResponse.json(application);

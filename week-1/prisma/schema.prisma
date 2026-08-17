@@ -24,9 +24,18 @@ model User {
   applications Application[]
 }
 
+model Company {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  website      String?
+  createdAt    DateTime      @default(now())
+  applications Application[]
+}
+
 model Application {
   id          String            @id @default(cuid())
-  company     String
+  companyId   String
+  company     Company           @relation(fields: [companyId], references: [id], onDelete: Restrict)
   role        String
   status      ApplicationStatus @default(APPLIED)
   appliedDate DateTime
@@ -38,6 +47,7 @@ model Application {
   updatedAt   DateTime          @updatedAt
 
   @@index([userId])
+  @@index([companyId])
   @@index([status])
 }
 
@@ -52,3 +62,4 @@ model Interview {
 
   @@index([applicationId])
 }
+

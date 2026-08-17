@@ -2,6 +2,10 @@ import { ApplicationStatus } from '@prisma/client';
 import { NextResponse } from 'next/server';
 
 import { AppError, handleRouteError, jsonError } from '@/lib/api/errors';
+import {
+  applicationCompanyInclude,
+  resolveCompanyId,
+} from '@/lib/applications/company';
 import { createApplicationSchema } from '@/lib/applications/schema';
 import { getSeedUserId } from '@/lib/applications/user';
 import { prisma } from '@/lib/prisma';
@@ -40,6 +44,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       },
       orderBy: { appliedDate: 'desc' },
       include: {
+        ...applicationCompanyInclude,
         _count: { select: { interviews: true } },
       },
     });
@@ -53,6 +58,7 @@ export async function GET(request: Request): Promise<NextResponse> {
 /**
  * POST /api/applications
  * Creates an application owned by the seeded user.
+ * Accepts companyId or companyName (find-or-create).
  */
 export async function POST(request: Request): Promise<NextResponse> {
   try {
@@ -73,15 +79,21 @@ export async function POST(request: Request): Promise<NextResponse> {
     }
 
     const userId = await getSeedUserId();
+    const companyId = await resolveCompanyId({
+      companyId: parsed.data.companyId,
+      companyName: parsed.data.companyName,
+    });
+
     const application = await prisma.application.create({
       data: {
-        company: parsed.data.company,
+        companyId,
         role: parsed.data.role,
         status: parsed.data.status,
         appliedDate: parsed.data.appliedDate,
         notes: parsed.data.notes ?? null,
         userId,
       },
+      include: applicationCompanyInclude,
     });
 
     return NextResponse.json(application, { status: 201 });

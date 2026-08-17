@@ -14,6 +14,7 @@ export const SEED_USER_EMAIL = 'intern@arbisoft.com';
 async function main(): Promise<void> {
   await prisma.interview.deleteMany();
   await prisma.application.deleteMany();
+  await prisma.company.deleteMany();
   await prisma.user.deleteMany();
 
   const user = await prisma.user.create({
@@ -23,9 +24,28 @@ async function main(): Promise<void> {
     },
   });
 
+  const [acme, byteWorks, cloudNine, dataPeak, nebula] =
+    await prisma.$transaction([
+      prisma.company.create({
+        data: { name: 'Acme Corp', website: 'https://acme.example' },
+      }),
+      prisma.company.create({
+        data: { name: 'ByteWorks', website: 'https://byteworks.example' },
+      }),
+      prisma.company.create({
+        data: { name: 'CloudNine', website: 'https://cloudnine.example' },
+      }),
+      prisma.company.create({
+        data: { name: 'DataPeak' },
+      }),
+      prisma.company.create({
+        data: { name: 'Nebula Labs', website: 'https://nebula.example' },
+      }),
+    ]);
+
   const applied = await prisma.application.create({
     data: {
-      company: 'Acme Corp',
+      companyId: acme.id,
       role: 'Frontend Engineer',
       status: 'APPLIED',
       appliedDate: new Date('2026-08-01'),
@@ -36,7 +56,7 @@ async function main(): Promise<void> {
 
   const interviewing = await prisma.application.create({
     data: {
-      company: 'ByteWorks',
+      companyId: byteWorks.id,
       role: 'Full-Stack Developer',
       status: 'INTERVIEWING',
       appliedDate: new Date('2026-07-15'),
@@ -47,7 +67,7 @@ async function main(): Promise<void> {
 
   await prisma.application.create({
     data: {
-      company: 'CloudNine',
+      companyId: cloudNine.id,
       role: 'React Engineer',
       status: 'OFFER',
       appliedDate: new Date('2026-06-20'),
@@ -58,7 +78,7 @@ async function main(): Promise<void> {
 
   await prisma.application.create({
     data: {
-      company: 'DataPeak',
+      companyId: dataPeak.id,
       role: 'Software Engineer',
       status: 'REJECTED',
       appliedDate: new Date('2026-05-10'),
@@ -69,7 +89,7 @@ async function main(): Promise<void> {
 
   await prisma.application.create({
     data: {
-      company: 'Nebula Labs',
+      companyId: nebula.id,
       role: 'TypeScript Engineer',
       status: 'APPLIED',
       appliedDate: new Date('2026-08-10'),
@@ -101,6 +121,7 @@ async function main(): Promise<void> {
 
   console.log('Seed complete:', {
     user: user.email,
+    companies: 5,
     applications: 5,
     interviews: 3,
   });
