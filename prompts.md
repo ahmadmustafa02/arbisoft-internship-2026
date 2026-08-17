@@ -485,3 +485,92 @@ Run lint, format check, and the test suite after. Confirm everything is clean.
 - `npm test` (14/14), `npm run lint`, `npm run format:check` all clean.
 
 
+---
+
+## Week 2 — Backend, REST, CRUD & ORM
+
+### Day 1 - 17 Aug, 2026
+
+---
+
+#### Prompt 1: Prisma schema + CRUD API for Job Applications
+
+**Context:** Chose a Job Applications Tracker instead of a simpler example (Notes/Todo) 
+for more realistic relational depth — User → Application → Interview — and meaningful 
+business logic (status transitions), while staying scoped to be doable well in the 
+time available.
+
+**Prompt used:**
+Context: Week 2 of a structured learning program — Backend, REST, CRUD & ORM. Building 
+a Job Applications Tracker as the resource for this week, continuing the same Next.js + 
+TypeScript project from Week 1. This needs to be production-quality — I'm being 
+reviewed on code quality and API design, not just functionality.
+
+Task, step by step:
+
+1. Set up Prisma as the ORM, using SQLite for local development (simple to run without 
+   external setup).
+
+2. Define the schema:
+   - User: id, email (unique), name, createdAt
+   - Application: id, company, role, status (enum: APPLIED, INTERVIEWING, OFFER, 
+     REJECTED), appliedDate, notes (optional), userId (required relation to User), 
+     createdAt, updatedAt
+   - Interview: id, applicationId (required relation to Application), round 
+     (e.g., "Phone Screen", "Technical", "Onsite" — just a string for now), 
+     scheduledDate, notes (optional), createdAt
+   Run the initial migration.
+
+3. Seed the database with one sample user and a handful of applications in different 
+   statuses, plus a couple of interviews linked to some applications.
+
+4. Build a full CRUD REST API for Application under app/api/applications:
+   - GET /api/applications — list all applications for the seeded user, support 
+     optional query param filtering by status
+   - GET /api/applications/[id] — get one application, including its related 
+     interviews
+   - POST /api/applications — create, validated with Zod
+   - PATCH /api/applications/[id] — update fields, including status changes
+   - DELETE /api/applications/[id]
+
+5. Add real validation logic beyond basic field checks: enforce a sensible status 
+   transition rule (e.g., can't go directly from APPLIED to OFFER — must pass through 
+   INTERVIEWING first; REJECTED can happen from any status). Return a 400 with a 
+   clear error message if an invalid transition is attempted.
+
+6. Use consistent HTTP status codes across all endpoints (200/201 success, 400 
+   validation/business-rule errors, 404 not found, 500 server errors) and a 
+   consistent JSON error shape.
+
+Show me the plan before writing code. Explain the schema design, the status-transition 
+validation approach, and why SQLite is a reasonable choice here. After implementing, 
+run lint and confirm the app builds and runs, and show me example requests (e.g., via 
+curl or a short script) demonstrating each endpoint works, including the transition 
+validation rejecting an invalid change.
+
+**What it generated:**
+- Prisma + SQLite setup, schema: `User` (1) → `Application` (many) → `Interview` (many),
+  `ApplicationStatus` enum (APPLIED, INTERVIEWING, OFFER, REJECTED)
+- Migration + seed data (1 user, 5 applications, 3 interviews)
+- Full CRUD API under `/api/applications`: GET (list + status filter), GET by id
+  (includes related interviews), POST, PATCH, DELETE
+- Status-transition validation as a pure, separately testable function
+  (`lib/applications/status.ts`) rather than inline logic in route handlers
+- Consistent `{ "error": "..." }` response shape and correct HTTP status codes
+  (200/201/400/404/500) across all endpoints
+- Cascade delete: removing an Application also removes its linked Interviews
+
+**Review notes:**
+- Manually tested every endpoint via curl/Invoke-RestMethod rather than trusting the
+  AI's summary: list, filtered list, create, an invalid status transition (APPLIED →
+  OFFER, correctly rejected with 400), a valid transition (APPLIED → INTERVIEWING,
+  succeeded), a 404 on a bad id, and delete.
+- Verified data persistence and relationships visually in Prisma Studio, including
+  directly testing the cascade delete by removing an Application with linked
+  Interviews and confirming those Interviews were removed automatically.
+- Reviewed `lib/applications/status.ts` to confirm I understand the transition rules
+  (APPLIED → INTERVIEWING/REJECTED, INTERVIEWING → OFFER/REJECTED, OFFER/REJECTED
+  terminal) rather than just accepting that tests/curl calls passed.
+- Deliberately scoped auth out of this task (seeded user only) since Week 3 introduces
+  JWT — documented this clearly rather than leaving it ambiguous.
+- Lint and build both pass clean.
