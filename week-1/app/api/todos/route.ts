@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 
 import { createTodo, delay, listTodos } from '@/lib/todos/memory';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 export async function GET(): Promise<NextResponse> {
   await delay();
   return NextResponse.json(listTodos());
@@ -17,12 +21,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const text =
-    typeof body === 'object' &&
-    body !== null &&
-    'text' in body &&
-    typeof (body as { text: unknown }).text === 'string'
-      ? (body as { text: string }).text.trim()
-      : '';
+    isRecord(body) && typeof body.text === 'string' ? body.text.trim() : '';
 
   if (!text) {
     return NextResponse.json({ error: 'Text is required.' }, { status: 400 });

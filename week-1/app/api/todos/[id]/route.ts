@@ -6,6 +6,10 @@ interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
 export async function PATCH(
   request: Request,
   context: RouteContext,
@@ -20,11 +24,8 @@ export async function PATCH(
   }
 
   const completed =
-    typeof body === 'object' &&
-    body !== null &&
-    'completed' in body &&
-    typeof (body as { completed: unknown }).completed === 'boolean'
-      ? (body as { completed: boolean }).completed
+    isRecord(body) && typeof body.completed === 'boolean'
+      ? body.completed
       : null;
 
   if (completed === null) {

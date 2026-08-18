@@ -9,6 +9,9 @@ build
 # Lockfiles / generated
 package-lock.json
 next-env.d.ts
+prisma/migrations
+*.db
+*.db-journal
 
 # Misc
 public

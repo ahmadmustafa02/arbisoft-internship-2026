@@ -13,23 +13,19 @@ export function getContactErrorMessage(error: unknown): string {
   if ('data' in error) {
     const data = (error as FetchBaseQueryError).data;
 
-    if (
-      typeof data === 'object' &&
-      data !== null &&
-      'error' in data &&
-      typeof (data as { error: unknown }).error === 'string' &&
-      (data as { error: string }).error.length > 0
-    ) {
-      return (data as { error: string }).error;
+    if (typeof data === 'object' && data !== null && 'error' in data) {
+      const { error: message } = data;
+      if (typeof message === 'string' && message.length > 0) {
+        return message;
+      }
     }
   }
 
-  if (
-    'message' in error &&
-    typeof (error as { message: unknown }).message === 'string' &&
-    (error as { message: string }).message.length > 0
-  ) {
-    return (error as { message: string }).message;
+  if ('message' in error) {
+    const { message } = error;
+    if (typeof message === 'string' && message.length > 0) {
+      return message;
+    }
   }
 
   return FALLBACK_ERROR;
