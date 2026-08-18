@@ -797,3 +797,47 @@ sorting, an invalid param case (expect 400), and combining status filter + pagin
   actually changed), invalid page=0 (confirmed 400), and combining status filter + 
   pagination + sorting together.
 - Lint and build clean.
+
+
+---
+#### Prompt 5: Backend linting audit
+
+**Prompt used:**
+Context: Continuing the Week 2 Job Applications Tracker (Prisma + Next.js). The 
+frontend already has ESLint + Prettier configured from Week 1. I want to make sure 
+the backend code (API routes, lib/applications, lib/api, prisma seed script) is 
+properly covered by the same linting setup, and configure any backend-specific rules 
+if needed (e.g., for Node/Prisma-specific patterns).
+
+Task:
+1. Confirm the existing ESLint config already covers app/api/**, lib/**, and 
+   prisma/seed.ts, or extend it if needed (e.g., Node-specific rules, no dangling 
+   promises, consistent async/await error handling).
+2. Run the linter across the whole project and fix any warnings/errors it surfaces 
+   in the backend code specifically (routes, schemas, status logic, prisma client 
+   setup).
+3. Confirm Prettier formatting is also consistent across all backend files.
+
+Show me what changes it makes and why. Run npm run lint and npm run format:check 
+after, confirm both are fully clean across the entire project (frontend + backend).
+
+**What it generated:**
+- Confirmed ESLint + Prettier already covered backend files (app/api, lib, prisma 
+  seed) — no gap existed from Week 1's setup
+- Added type-aware backend-specific rules scoped to app/api/**, lib/**, prisma/**: 
+  no-floating-promises, no-misused-promises, await-thenable, no-unnecessary-type-assertion
+- Changed lint script to --max-warnings 0 so warnings fail like errors, CI-style
+- Fixed 4 warnings surfaced by the new rules (redundant type casts replaced with 
+  proper type guards in todos routes and error handling)
+
+**Review notes:**
+- Notable that the AI correctly reported "coverage was already there" rather than 
+  claiming to set something up from scratch — a good example of accurate self-reporting 
+  rather than manufacturing busywork.
+- Verified npm run lint and npm run format:check both pass with zero warnings across 
+  the full project (frontend + backend).
+
+
+
+
+  
