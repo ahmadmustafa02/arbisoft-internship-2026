@@ -48,8 +48,9 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run lint`         | ESLint                     |
 | `npm run format`       | Prettier write             |
 | `npm run format:check` | Prettier check             |
-| `npm test`             | Run the unit suite         |
-| `npm run test:watch`   | Vitest watch mode          |
+| `npm test`               | Run the mocked unit suite    |
+| `npm run test:watch`     | Vitest watch mode            |
+| `npm run test:integration` | Real Prisma + SQLite DB tests |
 
 ---
 
@@ -107,10 +108,12 @@ Shared limits live in `lib/schemas/contact.ts` (`CONTACT_LIMITS`) so client and 
 ## Testing
 
 ```bash
-npm test
+npm test                 # Mocked unit / route tests (fast; no real DB)
+npm run test:integration # Prisma against prisma/test.db (migrate + truncate)
 ```
 
-Coverage focuses on **user-facing behavior** (labels, roles, visible copy) — not implementation internals.
+- **Unit suite** — Vitest + RTL; Prisma and HTTP are mocked. Covers UI behavior and handler logic.
+- **Integration suite** — Hits a separate SQLite file (`prisma/test.db`, gitignored). Proves find-or-create company, interview relation, cascade delete, and status-transition rules against the real schema. Never uses `dev.db`.
 
 ---
 

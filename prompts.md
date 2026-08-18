@@ -877,5 +877,33 @@ mocking strategy. Run the full test suite after, confirm everything passes.
 - Lint and format checks clean.
 
 
+---
+#### Prompt 7: Real Prisma integration tests (test DB)
+
+**Prompt used:**
+go (approved plan: real Prisma integration against a separate SQLite test DB)
+
+Plan:
+1. prisma/test.db (gitignored); migrate deploy; truncate between tests
+2. Tests: create app + find-or-create company; create interview; delete app →
+   cascade interview; invalid status transition rejected
+3. tests/integration/ + vitest.integration.config.mts + npm run test:integration;
+   exclude from default npm test
+4. README note: mocked vs integration
+
+**What it generated:**
+- vitest.integration.config.mts with DATABASE_URL=file:./prisma/test.db, node env,
+  global migrate deploy setup, single-worker forks
+- tests/integration: global-setup (wipe + migrate), setup (truncate + disconnect),
+  applications.db.test.ts (4 cases covering company find-or-create, interview
+  relation, cascade delete, invalid status transition)
+- Default vitest.config excludes tests/integration; package.json adds
+  test:integration; README documents mocked vs real-DB suites
+- 4/4 integration + 74/74 unit tests passing
+
+**Review notes:**
+- Confirmed integration suite never touches prisma/dev.db
+- Verified cascade and find-or-create against real schema, not mocks
+
 
 
