@@ -742,3 +742,58 @@ verify manually.
 - Lint and build both clean.
 
 ---
+#### Prompt 4: Pagination and sorting (self-directed extension)
+
+**Context:** GET /api/applications returned all records unbounded — a real gap for 
+any API expected to scale. Added pagination and sorting without being asked, since 
+it's a standard expectation for a production-quality list endpoint.
+
+**Prompt used:**
+Context: Continuing the Week 2 Job Applications Tracker (Prisma + Next.js). The 
+GET /api/applications endpoint currently returns all applications at once with an 
+optional status filter. Real APIs need pagination — returning everything unbounded 
+doesn't scale. Adding this on my own since it's a natural gap, not something explicitly 
+required by the assignment.
+
+Task, step by step:
+
+1. Add pagination to GET /api/applications:
+   - Support ?page=1&pageSize=10 query params (sensible defaults if omitted, e.g. 
+     page=1, pageSize=10, with a reasonable max pageSize like 50 to prevent abuse)
+   - Response shape should include the data plus pagination metadata: 
+     { data: [...], pagination: { page, pageSize, totalCount, totalPages } }
+   - Keep the existing ?status= filter working alongside pagination
+
+2. Add sorting support:
+   - ?sortBy=appliedDate&sortOrder=desc (default: appliedDate desc, i.e. newest first)
+   - Support sorting by at least appliedDate and createdAt
+   - Validate sortBy/sortOrder values with Zod — reject invalid values with a 400, 
+     don't silently ignore bad input
+
+3. Make sure invalid pagination params (e.g. page=0, pageSize=-5, page=abc) are 
+   validated and return a clear 400 error rather than crashing or returning 
+   unexpected results.
+
+4. Update the Zod query-param validation schema to cover all of this consistently 
+   with how the rest of the API validates input.
+
+Show me the plan before writing code. Explain how you're validating and parsing query 
+params (which arrive as strings) into the right types safely. After implementing, run 
+lint, build, and show example requests: default pagination, custom page/pageSize, 
+sorting, an invalid param case (expect 400), and combining status filter + pagination 
++ sorting together.
+
+**What it generated:**
+- ?page, ?pageSize (default 1/10, max 50), ?sortBy, ?sortOrder query params on 
+  GET /api/applications
+- Response shape: { data: [...], pagination: { page, pageSize, totalCount, totalPages } }
+- Zod validation coercing/validating query string params, rejecting invalid values 
+  (e.g. page=0) with 400 instead of silently defaulting or crashing
+- Existing ?status filter continues to work alongside pagination and sorting
+
+**Review notes:**
+- Manually verified: default request, pageSize=2 (confirmed exactly 2 items returned 
+  and correct pagination metadata), sorting by createdAt ascending (confirmed order 
+  actually changed), invalid page=0 (confirmed 400), and combining status filter + 
+  pagination + sorting together.
+- Lint and build clean.
