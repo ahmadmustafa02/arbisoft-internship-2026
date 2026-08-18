@@ -838,6 +838,44 @@ after, confirm both are fully clean across the entire project (frontend + backen
   the full project (frontend + backend).
 
 
+---
+#### Prompt 6: Backend unit and integration tests
+
+**Prompt used:**
+Context: Continuing the Week 2 Job Applications Tracker. Need to add unit tests for 
+the backend — currently only frontend components have test coverage. Focus on the 
+business logic and API routes for Application and Interview.
+
+Task:
+1. Write unit tests for lib/applications/status.ts (the status-transition logic) — 
+   test all valid transitions and all invalid ones explicitly, not just one example 
+   of each.
+2. Write unit tests for the Zod validation schemas (application create/update, 
+   interview create/update, query params) — valid input passes, invalid input is 
+   rejected with the right error.
+3. Write a few integration-style tests for the API routes themselves (e.g., using 
+   a test database or mocking Prisma) covering: successful create, validation 
+   failure, 404 on bad id, and the pagination/sorting behavior.
+
+Show me the plan first, including how you're handling the test database/Prisma 
+mocking strategy. Run the full test suite after, confirm everything passes.
+
+**What it generated:**
+- Full status-transition matrix tests (all valid and invalid combinations, not just 
+  one example of each)
+- Zod schema tests for application create/update and interview create/update
+- Route-level tests for POST (201/400) and GET (pagination, invalid query params) 
+  using a mocked Prisma client rather than a real test database — chosen for speed 
+  and to avoid SQLite lifecycle issues in a test environment
+- 74/74 tests passing total (frontend + backend combined)
+
+**Review notes:**
+- Actually read through the transition matrix test file to confirm every status 
+  combination is genuinely covered, not just trusting the pass count.
+- Understood the Prisma mocking approach well enough to explain it, rather than 
+  treating it as a black box.
+- Lint and format checks clean.
 
 
-  
+
+
