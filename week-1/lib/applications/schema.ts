@@ -92,3 +92,62 @@ export const updateApplicationSchema = z
 
 export type CreateApplicationInput = z.infer<typeof createApplicationSchema>;
 export type UpdateApplicationInput = z.infer<typeof updateApplicationSchema>;
+
+/**
+ * Query-string schema for GET /api/applications.
+ * Params arrive as strings; omitted values get defaults, invalid values 400.
+ */
+function queryInt(options: {
+  defaultValue: number;
+  min: number;
+  max?: number;
+  field: string;
+}) {
+  let schema = z.coerce
+    .number()
+    .int(`${options.field} must be an integer`)
+    .min(options.min, `${options.field} must be >= ${options.min}`);
+
+  if (options.max !== undefined) {
+    schema = schema.max(
+      options.max,
+      `${options.field} must be <= ${options.max}`,
+    );
+  }
+
+  return z.preprocess((value) => {
+    if (value === undefined || value === null || value === '') {
+      return options.defaultValue;
+    }
+    return value;
+  }, schema);
+}
+
+export const listApplicationsQuerySchema = z.object({
+  page: queryInt({ defaultValue: 1, min: 1, field: 'page' }),
+  pageSize: queryInt({
+    defaultValue: 10,
+    min: 1,
+    max: 50,
+    field: 'pageSize',
+  }),
+  sortBy: z.preprocess(
+    (value) =>
+      value === undefined || value === null || value === ''
+        ? 'appliedDate'
+        : value,
+    z.enum(['appliedDate', 'createdAt'], {
+      error: 'sortBy must be appliedDate or createdAt',
+    }),
+  ),
+  sortOrder: z.preprocess(
+    (value) =>
+      value === undefined || value === null || value === '' ? 'desc' : value,
+    z.enum(['asc', 'desc'], {
+      error: 'sortOrder must be asc or desc',
+    }),
+  ),
+  status: applicationStatusSchema.optional(),
+});
+
+export type ListApplicationsQuery = z.infer<typeof listApplicationsQuerySchema>;

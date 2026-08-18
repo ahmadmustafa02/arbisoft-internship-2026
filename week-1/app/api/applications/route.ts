@@ -1,55 +1,74 @@
-import { ApplicationStatus } from '@prisma/client';
 import { NextResponse } from 'next/server';
 
-import { AppError, handleRouteError, jsonError } from '@/lib/api/errors';
+import { handleRouteError, jsonError } from '@/lib/api/errors';
 import {
   applicationCompanyInclude,
   resolveCompanyId,
 } from '@/lib/applications/company';
-import { createApplicationSchema } from '@/lib/applications/schema';
+import {
+  createApplicationSchema,
+  listApplicationsQuerySchema,
+} from '@/lib/applications/schema';
 import { getSeedUserId } from '@/lib/applications/user';
 import { prisma } from '@/lib/prisma';
 
-function parseStatusFilter(
-  value: string | null,
-): ApplicationStatus | undefined {
-  if (!value) {
-    return undefined;
-  }
-
-  if (!Object.values(ApplicationStatus).includes(value as ApplicationStatus)) {
-    throw new AppError(
-      `Invalid status filter "${value}". Expected one of: ${Object.values(ApplicationStatus).join(', ')}.`,
-      400,
-    );
-  }
-
-  return value as ApplicationStatus;
-}
-
 /**
- * GET /api/applications?status=APPLIED
- * Lists applications for the seeded user (Week 2 — no auth yet).
+ * GET /api/applications?page=1&pageSize=10&sortBy=appliedDate&sortOrder=desc&status=APPLIED
+ * Paginated list for the seeded user (Week 2 — no auth yet).
  */
 export async function GET(request: Request): Promise<NextResponse> {
   try {
     const userId = await getSeedUserId();
     const { searchParams } = new URL(request.url);
-    const status = parseStatusFilter(searchParams.get('status'));
 
-    const applications = await prisma.application.findMany({
-      where: {
-        userId,
-        ...(status ? { status } : {}),
-      },
-      orderBy: { appliedDate: 'desc' },
-      include: {
-        ...applicationCompanyInclude,
-        _count: { select: { interviews: true } },
+    const rawQuery = {
+      page: searchParams.get('page') ?? undefined,
+      pageSize: searchParams.get('pageSize') ?? undefined,
+      sortBy: searchParams.get('sortBy') ?? undefined,
+      sortOrder: searchParams.get('sortOrder') ?? undefined,
+      status: searchParams.get('status') ?? undefined,
+    };
+
+    const parsed = listApplicationsQuerySchema.safeParse(rawQuery);
+    if (!parsed.success) {
+      return jsonError(
+        'Invalid query parameters.',
+        400,
+        parsed.error.flatten().fieldErrors,
+      );
+    }
+
+    const { page, pageSize, sortBy, sortOrder, status } = parsed.data;
+    const where = {
+      userId,
+      ...(status ? { status } : {}),
+    };
+
+    const [totalCount, data] = await prisma.$transaction([
+      prisma.application.count({ where }),
+      prisma.application.findMany({
+        where,
+        orderBy: { [sortBy]: sortOrder },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: {
+          ...applicationCompanyInclude,
+          _count: { select: { interviews: true } },
+        },
+      }),
+    ]);
+
+    const totalPages = totalCount === 0 ? 0 : Math.ceil(totalCount / pageSize);
+
+    return NextResponse.json({
+      data,
+      pagination: {
+        page,
+        pageSize,
+        totalCount,
+        totalPages,
       },
     });
-
-    return NextResponse.json(applications);
   } catch (error) {
     return handleRouteError(error);
   }

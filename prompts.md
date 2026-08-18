@@ -275,7 +275,49 @@ contact form's API call (previously a manual fetch wrapper with hand-written
 loading/error state) to use RTK Query instead.
 
 **Prompt used:**
-[paste the RTK Query refactor prompt]
+Context: My Next.js + TypeScript project has a contact form that currently calls a 
+real API route (app/api/contact/route.ts) using a manual fetch wrapper 
+(lib/api/contact.ts) with hand-written loading/error/success state via useState. My 
+mentor suggested exploring Redux Toolkit and RTK Query, so I want to refactor this 
+API call to use RTK Query instead — replacing the manual fetch/state logic, not 
+rebuilding the API route itself.
+
+Task, step by step:
+
+1. Install @reduxjs/toolkit and react-redux.
+
+2. Create lib/store/api.ts using RTK Query's createApi:
+   - Define a single mutation endpoint (e.g., submitContact) that POSTs to /api/contact
+   - Reuse the existing ContactFormValues type (from lib/schemas/contact.ts) for the 
+     request body — don't duplicate types
+   - Keep the response shape consistent with what the Route Handler already returns
+
+3. Create lib/store/store.ts — a minimal Redux store that includes the RTK Query API 
+   slice's reducer and middleware.
+
+4. Create a client Provider wrapper (similar pattern to how ToastProvider is wired in 
+   the root layout) so the Redux store is available app-wide without turning the root 
+   layout itself into a client component.
+
+5. Update components/contact-form.tsx:
+   - Replace the manual fetch call + useState-based loading/error handling with the 
+     auto-generated hook (e.g., useSubmitContactMutation())
+   - Keep identical UX: loading state, success state, error state (including the 
+     fail@ simulated error path), and existing toast notifications on success/error
+   - Remove now-unused code from lib/api/contact.ts if RTK Query fully replaces it 
+     (or keep it and note why, if there's a reason to keep both)
+
+6. Update the existing tests (success, API error, loading state) to work with RTK 
+   Query — mock the mutation hook or the underlying fetch depending on what's cleaner.
+
+Before writing code, show me the plan and briefly explain, in plain terms, what RTK 
+Query is now handling automatically that I was previously writing by hand (loading 
+state, caching, etc.) — I want to actually understand the tradeoff, not just swap 
+the code.
+
+Run lint, format check, and the full test suite after. Confirm everything is clean, 
+and let me know if the manual fetch code in lib/api/contact.ts should be removed or 
+kept for comparison.
 
 **What it generated:**
 - `lib/store/api.ts` — RTK Query `createApi` with a `submitContact` mutation endpoint
@@ -640,3 +682,63 @@ invalid transition, valid transition, delete) to confirm nothing broke.
 - Lint and build both clean.
 
 
+---
+### Day 2 - 18 Aug, 2026
+#### Prompt 3: Nested CRUD for Interview
+
+**Context:** Interviews were previously read-only, only visible nested inside 
+GET /api/applications/[id]. Added full CRUD as a proper nested resource under its 
+parent application.
+
+**Prompt used:**
+Context: Continuing the Week 2 Job Applications Tracker (Prisma + Next.js). 
+Applications have full CRUD; Interviews currently only appear nested inside 
+GET /api/applications/[id] with no dedicated endpoints of their own. Add full CRUD 
+for Interview as a proper nested resource.
+
+Task, step by step:
+
+1. Build CRUD API under app/api/applications/[id]/interviews:
+   - GET /api/applications/[id]/interviews — list interviews for that application
+   - POST /api/applications/[id]/interviews — create an interview under that application
+   - PATCH /api/applications/[id]/interviews/[interviewId] — update an interview
+   - DELETE /api/applications/[id]/interviews/[interviewId] — delete an interview
+
+2. Validate inputs with Zod (round, scheduledDate, optional notes), consistent with 
+   the existing Application validation patterns.
+
+3. Return correct status codes: 201 on create, 200 on update/list, 404 if either the 
+   parent application or the interview doesn't exist, 400 on validation errors — same 
+   consistent error shape as Application endpoints.
+
+4. Specifically handle: POST to a nonexistent application id should 404, not create 
+   an orphaned interview. PATCH/DELETE on an interviewId that doesn't belong to the 
+   given application id in the URL should also 404 (not just check the interview 
+   exists globally).
+
+5. Make sure creating/deleting an interview correctly reflects in the parent 
+   application's interview count/list when fetched again.
+
+Show me the plan before writing code. After implementing, run lint, build, and show 
+example requests (create, list, update, delete, a 404 for nonexistent application, 
+and a 404 for an interview id that doesn't belong to the given application) so I can 
+verify manually.
+
+**What it generated:**
+- GET/POST /api/applications/[id]/interviews, PATCH/DELETE 
+  /api/applications/[id]/interviews/[interviewId]
+- Ownership helpers (`requireOwnedApplication`, `requireInterviewForApplication`) to 
+  ensure an interview can't be created under a nonexistent application, and that 
+  PATCH/DELETE reject an interview id that doesn't belong to the application id in 
+  the URL (not just "does this interview exist anywhere")
+- Consistent Zod validation and error shape, matching Application endpoints
+
+**Review notes:**
+- Manually verified all 6 cases: create (201), list (shows both interviews), update 
+  (round changed correctly), delete (removed), 404 on a nonexistent application id, 
+  and 404 when an interview id doesn't belong to the given application id — the 
+  latter is a meaningful edge case since a naive implementation might only check "does 
+  this interview id exist" without confirming it belongs to the URL's application.
+- Lint and build both clean.
+
+---
