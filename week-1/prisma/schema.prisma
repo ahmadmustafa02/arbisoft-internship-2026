@@ -1,4 +1,4 @@
-// Prisma schema — Job Applications Tracker (Week 2)
+// Prisma schema — Job Applications Tracker (Week 2–3)
 // https://pris.ly/d/prisma-schema
 
 generator client {
@@ -16,10 +16,17 @@ enum ApplicationStatus {
   REJECTED
 }
 
+enum Role {
+  USER
+  ADMIN
+}
+
 model User {
   id           String        @id @default(cuid())
   email        String        @unique
   name         String
+  passwordHash String
+  role         Role          @default(USER)
   createdAt    DateTime      @default(now())
   applications Application[]
 }

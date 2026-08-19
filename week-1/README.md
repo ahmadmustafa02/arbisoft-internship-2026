@@ -14,7 +14,8 @@ Three routes, a shared layout, a validated contact form with a real API route, t
 | Styling   | Tailwind CSS                    |
 | Forms     | react-hook-form + Zod           |
 | Testing   | Vitest + React Testing Library  |
-| Quality   | ESLint + Prettier               |
+| ORM       | Prisma 7 + SQLite               |
+| Auth      | JWT (jose) + bcryptjs + Role RBAC |
 
 ---
 
@@ -51,6 +52,38 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm test`               | Run the mocked unit suite    |
 | `npm run test:watch`     | Vitest watch mode            |
 | `npm run test:integration` | Real Prisma + SQLite DB tests |
+| `npm run db:migrate`       | Apply Prisma migrations       |
+| `npm run db:seed`          | Seed demo USER + ADMIN        |
+
+Copy `.env.example` → `.env` and set `JWT_SECRET` (min 16 chars) before running auth endpoints.
+
+### Demo seed accounts (local only — not real secrets)
+
+| Email | Password | Role |
+| ----- | -------- | ---- |
+| `user@arbisoft.com` | `UserPass123!` | USER |
+| `admin@arbisoft.com` | `AdminPass123!` | ADMIN |
+
+### Auth quick check
+
+```bash
+# Login as USER
+curl -s -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d "{\"email\":\"user@arbisoft.com\",\"password\":\"UserPass123!\"}"
+
+# Authenticated list (replace TOKEN)
+curl -s http://localhost:3000/api/applications \
+  -H "Authorization: Bearer TOKEN"
+
+# ADMIN-only cross-user list
+curl -s "http://localhost:3000/api/applications?all=true" \
+  -H "Authorization: Bearer ADMIN_TOKEN"
+```
+
+- Missing/invalid Bearer token → **401**
+- USER calling `?all=true` → **403**
+- ADMIN calling `?all=true` → **200** (all users' applications)
 
 ---
 

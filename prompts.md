@@ -907,3 +907,68 @@ Plan:
 
 
 
+---
+
+## Week 3 —  Auth, Authorization, API Tests & Integration
+### Day 1 - 19 Aug, 2026
+
+---
+#### Prompt 1: JWT auth + role-based authorization (Week 3)
+
+**Prompt used:**
+Context: Continuing the Job Applications Tracker (Next.js + Prisma + SQLite). All 
+API routes currently scope data to a single seeded user with no real authentication — 
+Week 3 adds JWT auth and role-based authorization on top of this existing API.
+
+Task, step by step:
+
+1. Extend the User model: add a password field (hashed, never stored plain), and a 
+   role field (enum: USER, ADMIN — default USER).
+
+2. Build auth endpoints:
+   - POST /api/auth/signup — create a user, hash password with bcrypt, validate 
+     with Zod (email format, password minimum requirements)
+   - POST /api/auth/login — verify credentials, issue a JWT (include userId and 
+     role in the payload), return the token
+   - Use a reasonable JWT expiry (e.g., 1 hour) and a secret from an environment 
+     variable, not hardcoded
+
+3. Add authentication middleware/helper that:
+   - Extracts and verifies the JWT from the Authorization header (Bearer token)
+   - Attaches the authenticated user (id, role) to the request context
+   - Returns 401 if the token is missing/invalid/expired
+
+4. Update all existing Application/Interview routes to require authentication — 
+   remove the hardcoded seed-user scoping, use the authenticated user's id instead. 
+   A user should only see/modify their own applications.
+
+5. Add one role-based authorization rule: an ADMIN user can view all applications 
+   across all users (e.g., GET /api/applications?all=true only works for ADMIN, 
+   returns 403 for a regular USER attempting it).
+
+6. Update the seed script to create two users — one USER, one ADMIN — with known 
+   credentials for testing (document these clearly, e.g. in README, not committed 
+   as real secrets).
+
+Show me the plan before writing code. Explain the JWT verification flow and how 
+authorization (role check) differs from authentication (identity check). After 
+implementing, run lint and build, and show example requests: signup, login, an 
+authenticated request with a valid token, a request with no token (401), and the 
+ADMIN-only endpoint tested with both a USER token (expect 403) and ADMIN token 
+(expect 200).
+
+**What it generated:**
+- Prisma migration adding passwordHash + Role enum
+- lib/auth (jwt, password, requireAuth/requireAdmin, public-user) + Zod auth schemas
+- POST /api/auth/signup and /api/auth/login
+- Application/Interview routes use requireAuth; removed getSeedUserId
+- GET /api/applications?all=true gated by requireAdmin
+- Seed user@ / admin@ with demo passwords; README + .env.example JWT_SECRET
+- Unit tests for auth schemas/JWT/requireAuth and updated route mocks (89 tests)
+
+**Review notes:**
+- Authentication (401) vs authorization (403) kept distinct in helpers and demos
+- Writes remain owner-scoped; only list ?all=true is cross-user for ADMIN
+
+
+

@@ -7,7 +7,7 @@ import {
 } from '@/lib/applications/company';
 import { updateApplicationSchema } from '@/lib/applications/schema';
 import { assertStatusTransition } from '@/lib/applications/status';
-import { getSeedUserId } from '@/lib/applications/user';
+import { requireAuth } from '@/lib/auth/require-auth';
 import { prisma } from '@/lib/prisma';
 
 interface RouteContext {
@@ -22,18 +22,18 @@ async function getOwnedApplication(id: string, userId: string) {
 
 /**
  * GET /api/applications/[id]
- * Returns one application including company + related interviews.
+ * Returns one application owned by the authenticated user (company + interviews).
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   context: RouteContext,
 ): Promise<NextResponse> {
   try {
+    const authUser = await requireAuth(request);
     const { id } = await context.params;
-    const userId = await getSeedUserId();
 
     const application = await prisma.application.findFirst({
-      where: { id, userId },
+      where: { id, userId: authUser.id },
       include: {
         ...applicationCompanyInclude,
         interviews: {
@@ -54,7 +54,7 @@ export async function GET(
 
 /**
  * PATCH /api/applications/[id]
- * Partial update with status-transition validation.
+ * Partial update with status-transition validation (owner only).
  * Company can be updated via companyId or companyName (find-or-create).
  */
 export async function PATCH(
@@ -62,8 +62,8 @@ export async function PATCH(
   context: RouteContext,
 ): Promise<NextResponse> {
   try {
+    const authUser = await requireAuth(request);
     const { id } = await context.params;
-    const userId = await getSeedUserId();
 
     let body: unknown;
     try {
@@ -81,7 +81,7 @@ export async function PATCH(
       );
     }
 
-    const existing = await getOwnedApplication(id, userId);
+    const existing = await getOwnedApplication(id, authUser.id);
     if (!existing) {
       return jsonError('Application not found.', 404);
     }
@@ -133,17 +133,17 @@ export async function PATCH(
 
 /**
  * DELETE /api/applications/[id]
- * Deletes the application (interviews cascade).
+ * Deletes the application owned by the authenticated user (interviews cascade).
  */
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: RouteContext,
 ): Promise<NextResponse> {
   try {
+    const authUser = await requireAuth(request);
     const { id } = await context.params;
-    const userId = await getSeedUserId();
 
-    const existing = await getOwnedApplication(id, userId);
+    const existing = await getOwnedApplication(id, authUser.id);
     if (!existing) {
       return jsonError('Application not found.', 404);
     }

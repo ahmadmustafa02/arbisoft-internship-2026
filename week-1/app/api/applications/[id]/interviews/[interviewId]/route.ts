@@ -6,7 +6,7 @@ import {
   requireOwnedApplication,
 } from '@/lib/applications/access';
 import { updateInterviewSchema } from '@/lib/applications/interview-schema';
-import { getSeedUserId } from '@/lib/applications/user';
+import { requireAuth } from '@/lib/auth/require-auth';
 import { prisma } from '@/lib/prisma';
 
 interface RouteContext {
@@ -15,16 +15,16 @@ interface RouteContext {
 
 /**
  * PATCH /api/applications/[id]/interviews/[interviewId]
- * Updates an interview only if it belongs to the application in the URL.
+ * Updates an interview only if it belongs to an owned application.
  */
 export async function PATCH(
   request: Request,
   context: RouteContext,
 ): Promise<NextResponse> {
   try {
+    const authUser = await requireAuth(request);
     const { id: applicationId, interviewId } = await context.params;
-    const userId = await getSeedUserId();
-    await requireOwnedApplication(applicationId, userId);
+    await requireOwnedApplication(applicationId, authUser.id);
     await requireInterviewForApplication(applicationId, interviewId);
 
     let body: unknown;
@@ -66,16 +66,16 @@ export async function PATCH(
 
 /**
  * DELETE /api/applications/[id]/interviews/[interviewId]
- * Deletes an interview only if it belongs to the application in the URL.
+ * Deletes an interview only if it belongs to an owned application.
  */
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: RouteContext,
 ): Promise<NextResponse> {
   try {
+    const authUser = await requireAuth(request);
     const { id: applicationId, interviewId } = await context.params;
-    const userId = await getSeedUserId();
-    await requireOwnedApplication(applicationId, userId);
+    await requireOwnedApplication(applicationId, authUser.id);
     await requireInterviewForApplication(applicationId, interviewId);
 
     await prisma.interview.delete({ where: { id: interviewId } });

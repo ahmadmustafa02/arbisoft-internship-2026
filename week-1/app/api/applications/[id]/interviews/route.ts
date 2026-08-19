@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { handleRouteError, jsonError } from '@/lib/api/errors';
 import { requireOwnedApplication } from '@/lib/applications/access';
 import { createInterviewSchema } from '@/lib/applications/interview-schema';
-import { getSeedUserId } from '@/lib/applications/user';
+import { requireAuth } from '@/lib/auth/require-auth';
 import { prisma } from '@/lib/prisma';
 
 interface RouteContext {
@@ -12,16 +12,16 @@ interface RouteContext {
 
 /**
  * GET /api/applications/[id]/interviews
- * Lists interviews for an owned application.
+ * Lists interviews for an application owned by the authenticated user.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   context: RouteContext,
 ): Promise<NextResponse> {
   try {
+    const authUser = await requireAuth(request);
     const { id: applicationId } = await context.params;
-    const userId = await getSeedUserId();
-    await requireOwnedApplication(applicationId, userId);
+    await requireOwnedApplication(applicationId, authUser.id);
 
     const interviews = await prisma.interview.findMany({
       where: { applicationId },
@@ -43,9 +43,9 @@ export async function POST(
   context: RouteContext,
 ): Promise<NextResponse> {
   try {
+    const authUser = await requireAuth(request);
     const { id: applicationId } = await context.params;
-    const userId = await getSeedUserId();
-    await requireOwnedApplication(applicationId, userId);
+    await requireOwnedApplication(applicationId, authUser.id);
 
     let body: unknown;
     try {

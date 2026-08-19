@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-export type ErrorCode = 400 | 404 | 500;
+export type ErrorCode = 400 | 401 | 403 | 404 | 409 | 500;
 
 export class AppError extends Error {
   readonly status: ErrorCode;

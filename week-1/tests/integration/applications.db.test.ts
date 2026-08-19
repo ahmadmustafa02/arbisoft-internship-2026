@@ -8,7 +8,11 @@ import { prisma } from '@/lib/prisma';
 describe('applications database integration', () => {
   it('persists an application via find-or-create company', async () => {
     const user = await prisma.user.create({
-      data: { email: 'integration@test.com', name: 'Integration Tester' },
+      data: {
+        email: 'integration@test.com',
+        name: 'Integration Tester',
+        passwordHash: 'test-hash-not-used-for-login',
+      },
     });
 
     const companyId = await resolveCompanyId({ companyName: 'Real Co' });
@@ -42,7 +46,11 @@ describe('applications database integration', () => {
 
   it('creates a real interview relationship under an application', async () => {
     const user = await prisma.user.create({
-      data: { email: 'integration@test.com', name: 'Integration Tester' },
+      data: {
+        email: 'integration@test.com',
+        name: 'Integration Tester',
+        passwordHash: 'test-hash-not-used-for-login',
+      },
     });
     const companyId = await resolveCompanyId({ companyName: 'Interview Co' });
     const application = await prisma.application.create({
@@ -75,7 +83,11 @@ describe('applications database integration', () => {
 
   it('cascade-deletes interviews when the parent application is deleted', async () => {
     const user = await prisma.user.create({
-      data: { email: 'integration@test.com', name: 'Integration Tester' },
+      data: {
+        email: 'integration@test.com',
+        name: 'Integration Tester',
+        passwordHash: 'test-hash-not-used-for-login',
+      },
     });
     const companyId = await resolveCompanyId({ companyName: 'Cascade Co' });
     const application = await prisma.application.create({
@@ -108,7 +120,11 @@ describe('applications database integration', () => {
 
   it('rejects an invalid status transition before any update is applied', async () => {
     const user = await prisma.user.create({
-      data: { email: 'integration@test.com', name: 'Integration Tester' },
+      data: {
+        email: 'integration@test.com',
+        name: 'Integration Tester',
+        passwordHash: 'test-hash-not-used-for-login',
+      },
     });
     const companyId = await resolveCompanyId({ companyName: 'Status Co' });
     const application = await prisma.application.create({

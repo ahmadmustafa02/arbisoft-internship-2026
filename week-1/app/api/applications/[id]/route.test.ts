@@ -1,17 +1,17 @@
 import { ApplicationStatus } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockGetSeedUserId, mockFindFirst, mockUpdate, mockDelete } = vi.hoisted(
+const { mockRequireAuth, mockFindFirst, mockUpdate, mockDelete } = vi.hoisted(
   () => ({
-    mockGetSeedUserId: vi.fn(),
+    mockRequireAuth: vi.fn(),
     mockFindFirst: vi.fn(),
     mockUpdate: vi.fn(),
     mockDelete: vi.fn(),
   }),
 );
 
-vi.mock('@/lib/applications/user', () => ({
-  getSeedUserId: mockGetSeedUserId,
+vi.mock('@/lib/auth/require-auth', () => ({
+  requireAuth: mockRequireAuth,
 }));
 
 vi.mock('@/lib/applications/company', () => ({
@@ -36,7 +36,7 @@ import { DELETE, GET, PATCH } from '@/app/api/applications/[id]/route';
 describe('GET /api/applications/[id]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetSeedUserId.mockResolvedValue('user-1');
+    mockRequireAuth.mockResolvedValue({ id: 'user-1', role: 'USER' });
   });
 
   it('returns 404 when the application does not exist', async () => {
@@ -78,7 +78,7 @@ describe('GET /api/applications/[id]', () => {
 describe('PATCH /api/applications/[id]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetSeedUserId.mockResolvedValue('user-1');
+    mockRequireAuth.mockResolvedValue({ id: 'user-1', role: 'USER' });
   });
 
   it('returns 404 for a missing application', async () => {
@@ -124,7 +124,7 @@ describe('PATCH /api/applications/[id]', () => {
 describe('DELETE /api/applications/[id]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetSeedUserId.mockResolvedValue('user-1');
+    mockRequireAuth.mockResolvedValue({ id: 'user-1', role: 'USER' });
   });
 
   it('returns 404 for a missing application', async () => {

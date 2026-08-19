@@ -112,6 +112,7 @@ describe('listApplicationsQuerySchema', () => {
         sortBy: 'appliedDate',
         sortOrder: 'desc',
         status: undefined,
+        all: false,
       });
     }
   });
@@ -132,6 +133,15 @@ describe('listApplicationsQuerySchema', () => {
       expect(result.data.sortBy).toBe('createdAt');
       expect(result.data.sortOrder).toBe('asc');
       expect(result.data.status).toBe(ApplicationStatus.APPLIED);
+    }
+  });
+
+  it('parses all=true for admin list queries', () => {
+    const result = listApplicationsQuerySchema.safeParse({ all: 'true' });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.all).toBe(true);
     }
   });
 

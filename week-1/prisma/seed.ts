@@ -1,15 +1,28 @@
 import 'dotenv/config';
 
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, Role } from '@prisma/client';
+import bcrypt from 'bcryptjs';
 
 const databaseUrl = process.env.DATABASE_URL ?? 'file:./prisma/dev.db';
 
 const adapter = new PrismaBetterSqlite3({ url: databaseUrl });
 const prisma = new PrismaClient({ adapter });
 
-/** Seed user — Week 2 APIs scope to this user until auth lands in Week 3. */
-export const SEED_USER_EMAIL = 'intern@arbisoft.com';
+/** Demo credentials for local testing only — not production secrets. */
+export const SEED_USER = {
+  email: 'user@arbisoft.com',
+  name: 'Demo User',
+  password: 'UserPass123!',
+  role: Role.USER,
+} as const;
+
+export const SEED_ADMIN = {
+  email: 'admin@arbisoft.com',
+  name: 'Demo Admin',
+  password: 'AdminPass123!',
+  role: Role.ADMIN,
+} as const;
 
 async function main(): Promise<void> {
   await prisma.interview.deleteMany();
@@ -17,10 +30,26 @@ async function main(): Promise<void> {
   await prisma.company.deleteMany();
   await prisma.user.deleteMany();
 
+  const [userPasswordHash, adminPasswordHash] = await Promise.all([
+    bcrypt.hash(SEED_USER.password, 10),
+    bcrypt.hash(SEED_ADMIN.password, 10),
+  ]);
+
   const user = await prisma.user.create({
     data: {
-      email: SEED_USER_EMAIL,
-      name: 'Arbisoft Intern',
+      email: SEED_USER.email,
+      name: SEED_USER.name,
+      passwordHash: userPasswordHash,
+      role: SEED_USER.role,
+    },
+  });
+
+  const admin = await prisma.user.create({
+    data: {
+      email: SEED_ADMIN.email,
+      name: SEED_ADMIN.name,
+      passwordHash: adminPasswordHash,
+      role: SEED_ADMIN.role,
     },
   });
 
@@ -97,6 +126,18 @@ async function main(): Promise<void> {
     },
   });
 
+  // One admin-owned application so ?all=true visibly includes another user.
+  await prisma.application.create({
+    data: {
+      companyId: acme.id,
+      role: 'Platform Engineer',
+      status: 'APPLIED',
+      appliedDate: new Date('2026-08-05'),
+      notes: 'Admin sample application.',
+      userId: admin.id,
+    },
+  });
+
   await prisma.interview.createMany({
     data: [
       {
@@ -120,10 +161,17 @@ async function main(): Promise<void> {
   });
 
   console.log('Seed complete:', {
-    user: user.email,
+    users: [
+      { email: user.email, role: user.role },
+      { email: admin.email, role: admin.role },
+    ],
     companies: 5,
-    applications: 5,
+    applications: 6,
     interviews: 3,
+    demoPasswords: {
+      [SEED_USER.email]: SEED_USER.password,
+      [SEED_ADMIN.email]: SEED_ADMIN.password,
+    },
   });
 }
 

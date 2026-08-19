@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
-  mockGetSeedUserId,
+  mockRequireAuth,
+  mockRequireAdmin,
   mockResolveCompanyId,
   mockApplicationCreate,
   mockApplicationCount,
   mockApplicationFindMany,
   mockTransaction,
 } = vi.hoisted(() => ({
-  mockGetSeedUserId: vi.fn(),
+  mockRequireAuth: vi.fn(),
+  mockRequireAdmin: vi.fn(),
   mockResolveCompanyId: vi.fn(),
   mockApplicationCreate: vi.fn(),
   mockApplicationCount: vi.fn(),
@@ -16,8 +18,9 @@ const {
   mockTransaction: vi.fn(),
 }));
 
-vi.mock('@/lib/applications/user', () => ({
-  getSeedUserId: mockGetSeedUserId,
+vi.mock('@/lib/auth/require-auth', () => ({
+  requireAuth: mockRequireAuth,
+  requireAdmin: mockRequireAdmin,
 }));
 
 vi.mock('@/lib/applications/company', () => ({
@@ -38,12 +41,13 @@ vi.mock('@/lib/prisma', () => ({
   },
 }));
 
+import { AppError } from '@/lib/api/errors';
 import { GET, POST } from '@/app/api/applications/route';
 
 describe('GET /api/applications', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetSeedUserId.mockResolvedValue('user-1');
+    mockRequireAuth.mockResolvedValue({ id: 'user-1', role: 'USER' });
     mockTransaction.mockImplementation(async (ops: Promise<unknown>[]) =>
       Promise.all(ops),
     );
@@ -86,6 +90,7 @@ describe('GET /api/applications', () => {
         take: 2,
       }),
     );
+    expect(mockRequireAdmin).not.toHaveBeenCalled();
   });
 
   it('returns 400 for invalid pagination query params', async () => {
@@ -98,12 +103,59 @@ describe('GET /api/applications', () => {
     expect(body.error).toBe('Invalid query parameters.');
     expect(mockApplicationFindMany).not.toHaveBeenCalled();
   });
+
+  it('returns 401 when authentication is missing', async () => {
+    mockRequireAuth.mockRejectedValue(
+      new AppError('Authentication required.', 401),
+    );
+
+    const response = await GET(
+      new Request('http://localhost/api/applications'),
+    );
+
+    expect(response.status).toBe(401);
+    expect(mockApplicationFindMany).not.toHaveBeenCalled();
+  });
+
+  it('returns 403 when a USER requests all=true', async () => {
+    mockRequireAuth.mockResolvedValue({ id: 'user-1', role: 'USER' });
+    mockRequireAdmin.mockImplementation(() => {
+      throw new AppError('Admin privileges required.', 403);
+    });
+
+    const response = await GET(
+      new Request('http://localhost/api/applications?all=true'),
+    );
+
+    expect(response.status).toBe(403);
+    expect(mockRequireAdmin).toHaveBeenCalled();
+    expect(mockApplicationFindMany).not.toHaveBeenCalled();
+  });
+
+  it('lists across users when ADMIN requests all=true', async () => {
+    mockRequireAuth.mockResolvedValue({ id: 'admin-1', role: 'ADMIN' });
+    mockRequireAdmin.mockImplementation(() => undefined);
+    mockApplicationCount.mockResolvedValue(1);
+    mockApplicationFindMany.mockResolvedValue([]);
+
+    const response = await GET(
+      new Request('http://localhost/api/applications?all=true'),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockRequireAdmin).toHaveBeenCalled();
+    expect(mockApplicationFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {},
+      }),
+    );
+  });
 });
 
 describe('POST /api/applications', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetSeedUserId.mockResolvedValue('user-1');
+    mockRequireAuth.mockResolvedValue({ id: 'user-1', role: 'USER' });
     mockResolveCompanyId.mockResolvedValue('company-1');
   });
 
@@ -136,7 +188,11 @@ describe('POST /api/applications', () => {
       companyId: undefined,
       companyName: 'Demo Inc',
     });
-    expect(mockApplicationCreate).toHaveBeenCalled();
+    expect(mockApplicationCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ userId: 'user-1' }),
+      }),
+    );
   });
 
   it('returns 400 when validation fails', async () => {

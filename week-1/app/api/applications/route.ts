@@ -9,16 +9,17 @@ import {
   createApplicationSchema,
   listApplicationsQuerySchema,
 } from '@/lib/applications/schema';
-import { getSeedUserId } from '@/lib/applications/user';
+import { requireAdmin, requireAuth } from '@/lib/auth/require-auth';
 import { prisma } from '@/lib/prisma';
 
 /**
- * GET /api/applications?page=1&pageSize=10&sortBy=appliedDate&sortOrder=desc&status=APPLIED
- * Paginated list for the seeded user (Week 2 — no auth yet).
+ * GET /api/applications?page=1&pageSize=10&sortBy=appliedDate&sortOrder=desc&status=APPLIED&all=true
+ * Default: authenticated user's applications only.
+ * ?all=true: ADMIN only — every user's applications (403 for USER).
  */
 export async function GET(request: Request): Promise<NextResponse> {
   try {
-    const userId = await getSeedUserId();
+    const authUser = await requireAuth(request);
     const { searchParams } = new URL(request.url);
 
     const rawQuery = {
@@ -27,6 +28,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       sortBy: searchParams.get('sortBy') ?? undefined,
       sortOrder: searchParams.get('sortOrder') ?? undefined,
       status: searchParams.get('status') ?? undefined,
+      all: searchParams.get('all') ?? undefined,
     };
 
     const parsed = listApplicationsQuerySchema.safeParse(rawQuery);
@@ -38,9 +40,14 @@ export async function GET(request: Request): Promise<NextResponse> {
       );
     }
 
-    const { page, pageSize, sortBy, sortOrder, status } = parsed.data;
+    const { page, pageSize, sortBy, sortOrder, status, all } = parsed.data;
+
+    if (all) {
+      requireAdmin(authUser);
+    }
+
     const where = {
-      userId,
+      ...(all ? {} : { userId: authUser.id }),
       ...(status ? { status } : {}),
     };
 
@@ -76,11 +83,13 @@ export async function GET(request: Request): Promise<NextResponse> {
 
 /**
  * POST /api/applications
- * Creates an application owned by the seeded user.
+ * Creates an application owned by the authenticated user.
  * Accepts companyId or companyName (find-or-create).
  */
 export async function POST(request: Request): Promise<NextResponse> {
   try {
+    const authUser = await requireAuth(request);
+
     let body: unknown;
     try {
       body = await request.json();
@@ -97,7 +106,6 @@ export async function POST(request: Request): Promise<NextResponse> {
       );
     }
 
-    const userId = await getSeedUserId();
     const companyId = await resolveCompanyId({
       companyId: parsed.data.companyId,
       companyName: parsed.data.companyName,
@@ -110,7 +118,7 @@ export async function POST(request: Request): Promise<NextResponse> {
         status: parsed.data.status,
         appliedDate: parsed.data.appliedDate,
         notes: parsed.data.notes ?? null,
-        userId,
+        userId: authUser.id,
       },
       include: applicationCompanyInclude,
     });

@@ -148,6 +148,22 @@ export const listApplicationsQuerySchema = z.object({
     }),
   ),
   status: applicationStatusSchema.optional(),
+  /**
+   * When true, list applications for every user.
+   * Authorization (ADMIN-only) is enforced in the route handler.
+   */
+  all: z.preprocess((value) => {
+    if (value === undefined || value === null || value === '') {
+      return false;
+    }
+    if (value === 'true' || value === true) {
+      return true;
+    }
+    if (value === 'false' || value === false) {
+      return false;
+    }
+    return value;
+  }, z.boolean()),
 });
 
 export type ListApplicationsQuery = z.infer<typeof listApplicationsQuerySchema>;
