@@ -971,4 +971,25 @@ ADMIN-only endpoint tested with both a USER token (expect 403) and ADMIN token
 - Writes remain owner-scoped; only list ?all=true is cross-user for ADMIN
 
 
+---
+#### Prompt 2: Frontend auth wiring (login/signup/applications)
+
+**Prompt used:**
+Context: Backend JWT auth done. Wire frontend end-to-end: login/signup pages (RHF+Zod),
+RTK Query Bearer token + login/signup/applications endpoints + 401 handling,
+/applications CRUD UI, navbar email/logout, AuthGuard on /applications.
+Plan first (token storage tradeoff); then lint, build, tests; document manual E2E flow.
+
+**What it generated:**
+- Redux auth slice + sessionStorage hydrate (token survives refresh in same tab)
+- RTK prepareHeaders Bearer + 401 clears session and redirects to /login
+- /login, /signup, /applications pages; ApplicationsPanel create/update/delete
+- Navbar shows email + Logout when signed in; Login/Sign up when not
+- AuthGuard client redirect when no token
+
+**Review notes:**
+- Token: Redux (canonical for RTK) + sessionStorage (tab refresh), not localStorage/httpOnly
+- Client guard is UX only; API still returns 401 without JWT
+
+
 

@@ -5,7 +5,7 @@ const FALLBACK_ERROR = 'Something went wrong. Please try again.';
 /**
  * Pulls a user-facing message from an RTK Query / unwrap() error.
  */
-export function getContactErrorMessage(error: unknown): string {
+export function getApiErrorMessage(error: unknown): string {
   if (typeof error !== 'object' || error === null) {
     return FALLBACK_ERROR;
   }
@@ -30,3 +30,6 @@ export function getContactErrorMessage(error: unknown): string {
 
   return FALLBACK_ERROR;
 }
+
+/** Alias used by contact form tests / components. */
+export const getContactErrorMessage = getApiErrorMessage;

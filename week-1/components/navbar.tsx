@@ -1,9 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useDispatch, useSelector } from 'react-redux';
 
 import { primaryNavLinks } from '@/lib/navigation';
+import {
+  clearAuthSession,
+  clearCredentials,
+  selectAuthUser,
+} from '@/lib/store/auth-slice';
+import type { AppDispatch, RootState } from '@/lib/store/store';
 import type { NavLink } from '@/types/navigation';
 
 /**
@@ -39,14 +46,23 @@ function NavbarLink({ link, isActive }: NavbarLinkProps) {
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const dispatch = useDispatch<AppDispatch>();
+  const user = useSelector((state: RootState) => selectAuthUser(state));
+
+  function handleLogout(): void {
+    dispatch(clearCredentials());
+    clearAuthSession();
+    router.push('/login');
+  }
 
   return (
     <header className="sticky top-0 z-10 border-b border-black/10 bg-background/80 backdrop-blur dark:border-white/10">
-      <nav className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between px-6">
-        <Link href="/" className="text-sm font-semibold tracking-tight">
+      <nav className="mx-auto flex h-14 w-full max-w-4xl items-center justify-between gap-4 px-6">
+        <Link href="/" className="shrink-0 text-sm font-semibold tracking-tight">
           Week 1
         </Link>
-        <ul className="flex items-center gap-6">
+        <ul className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
           {primaryNavLinks.map((link) => (
             <li key={link.href}>
               <NavbarLink
@@ -55,6 +71,43 @@ export function Navbar() {
               />
             </li>
           ))}
+          {user ? (
+            <>
+              <li>
+                <NavbarLink
+                  link={{ href: '/applications', label: 'Applications' }}
+                  isActive={isActiveLink(pathname, '/applications')}
+                />
+              </li>
+              <li className="text-xs text-foreground/50 sm:text-sm">
+                {user.email}
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="text-sm font-medium text-foreground/60 transition-colors hover:text-foreground"
+                >
+                  Logout
+                </button>
+              </li>
+            </>
+          ) : (
+            <>
+              <li>
+                <NavbarLink
+                  link={{ href: '/login', label: 'Login' }}
+                  isActive={isActiveLink(pathname, '/login')}
+                />
+              </li>
+              <li>
+                <NavbarLink
+                  link={{ href: '/signup', label: 'Sign up' }}
+                  isActive={isActiveLink(pathname, '/signup')}
+                />
+              </li>
+            </>
+          )}
         </ul>
       </nav>
     </header>

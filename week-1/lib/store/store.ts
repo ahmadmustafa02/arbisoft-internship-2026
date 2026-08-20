@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 
 import { api } from '@/lib/store/api';
+import { authReducer } from '@/lib/store/auth-slice';
 
 /**
  * Factory so tests can create an isolated store per render
@@ -9,6 +10,7 @@ import { api } from '@/lib/store/api';
 export function makeStore() {
   return configureStore({
     reducer: {
+      auth: authReducer,
       [api.reducerPath]: api.reducer,
     },
     middleware: (getDefaultMiddleware) =>

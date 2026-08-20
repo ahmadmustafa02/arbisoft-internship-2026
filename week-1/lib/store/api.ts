@@ -6,7 +6,20 @@ import {
   type FetchBaseQueryError,
 } from '@reduxjs/toolkit/query/react';
 
+import {
+  clearAuthSession,
+  clearCredentials,
+  selectAuthToken,
+} from '@/lib/store/auth-slice';
 import type { ContactFormValues } from '@/lib/schemas/contact';
+import type { LoginInput, SignupInput } from '@/lib/schemas/auth';
+import type {
+  Application,
+  ApplicationsListResponse,
+  AuthResponse,
+  CreateApplicationBody,
+  UpdateApplicationBody,
+} from '@/types/auth';
 import type { CreateTodoBody, Todo } from '@/types/todo';
 
 /** Matches the contact Route Handler success JSON. */
@@ -15,11 +28,19 @@ export interface ContactSuccessResponse {
   message: string;
 }
 
+function isAuthCredentialRequest(args: string | FetchArgs): boolean {
+  const url = typeof args === 'string' ? args : args.url;
+  return (
+    url.startsWith('api/auth/login') || url.startsWith('api/auth/signup')
+  );
+}
+
 /**
  * Resolve origin at request time so SSR doesn't bake a wrong host,
  * and jsdom/Node get an absolute URL (relative Request URLs fail there).
+ * Attaches Bearer JWT from Redux when present.
  */
-const dynamicBaseQuery: BaseQueryFn<
+const rawBaseQuery: BaseQueryFn<
   string | FetchArgs,
   unknown,
   FetchBaseQueryError
@@ -29,17 +50,52 @@ const dynamicBaseQuery: BaseQueryFn<
       ? `${window.location.origin}/`
       : 'http://localhost:3000/';
 
-  return fetchBaseQuery({ baseUrl })(args, api, extraOptions);
+  return fetchBaseQuery({
+    baseUrl,
+    prepareHeaders: (headers, { getState }) => {
+      const token = selectAuthToken(
+        getState() as { auth: { token: string | null } },
+      );
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+      return headers;
+    },
+  })(args, api, extraOptions);
 };
 
 /**
- * Shared RTK Query API slice (contact + todos).
- * Todos use optimistic onQueryStarted + tag invalidation as a refetch safety net.
+ * On 401 from protected endpoints: clear session and send the user to login.
+ * Login/signup 401s (bad password) must not trigger this.
+ */
+const dynamicBaseQuery: BaseQueryFn<
+  string | FetchArgs,
+  unknown,
+  FetchBaseQueryError
+> = async (args, api, extraOptions) => {
+  const result = await rawBaseQuery(args, api, extraOptions);
+
+  if (
+    result.error &&
+    result.error.status === 401 &&
+    !isAuthCredentialRequest(args)
+  ) {
+    api.dispatch(clearCredentials());
+    clearAuthSession();
+    // AuthGuard (and navbar) react to cleared Redux state; avoid
+    // window.location so Next.js eslint stays clean outside components.
+  }
+
+  return result;
+};
+
+/**
+ * Shared RTK Query API slice (contact, todos, auth, applications).
  */
 export const api = createApi({
   reducerPath: 'api',
   baseQuery: dynamicBaseQuery,
-  tagTypes: ['Todo'],
+  tagTypes: ['Todo', 'Application'],
   endpoints: (builder) => ({
     submitContact: builder.mutation<ContactSuccessResponse, ContactFormValues>({
       query: (body) => ({
@@ -47,6 +103,68 @@ export const api = createApi({
         method: 'POST',
         body,
       }),
+    }),
+
+    login: builder.mutation<AuthResponse, LoginInput>({
+      query: (body) => ({
+        url: 'api/auth/login',
+        method: 'POST',
+        body,
+      }),
+    }),
+
+    signup: builder.mutation<AuthResponse, SignupInput>({
+      query: (body) => ({
+        url: 'api/auth/signup',
+        method: 'POST',
+        body,
+      }),
+    }),
+
+    getApplications: builder.query<ApplicationsListResponse, void>({
+      query: () => 'api/applications',
+      providesTags: (result) =>
+        result
+          ? [
+              ...result.data.map(({ id }) => ({
+                type: 'Application' as const,
+                id,
+              })),
+              { type: 'Application', id: 'LIST' },
+            ]
+          : [{ type: 'Application', id: 'LIST' }],
+    }),
+
+    createApplication: builder.mutation<Application, CreateApplicationBody>({
+      query: (body) => ({
+        url: 'api/applications',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: [{ type: 'Application', id: 'LIST' }],
+    }),
+
+    updateApplication: builder.mutation<
+      Application,
+      { id: string; body: UpdateApplicationBody }
+    >({
+      query: ({ id, body }) => ({
+        url: `api/applications/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: 'Application', id },
+        { type: 'Application', id: 'LIST' },
+      ],
+    }),
+
+    deleteApplication: builder.mutation<{ ok: true }, string>({
+      query: (id) => ({
+        url: `api/applications/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: [{ type: 'Application', id: 'LIST' }],
     }),
 
     getTodos: builder.query<Todo[], void>({
@@ -81,7 +199,6 @@ export const api = createApi({
 
         try {
           const { data: created } = await queryFulfilled;
-          // Replace the temp row with the real server todo (real id).
           dispatch(
             api.util.updateQueryData('getTodos', undefined, (draft) => {
               const index = draft.findIndex((todo) => todo.id === tempId);
@@ -152,6 +269,12 @@ export const api = createApi({
 
 export const {
   useSubmitContactMutation,
+  useLoginMutation,
+  useSignupMutation,
+  useGetApplicationsQuery,
+  useCreateApplicationMutation,
+  useUpdateApplicationMutation,
+  useDeleteApplicationMutation,
   useGetTodosQuery,
   useAddTodoMutation,
   useToggleTodoMutation,

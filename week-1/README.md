@@ -66,24 +66,15 @@ Copy `.env.example` → `.env` and set `JWT_SECRET` (min 16 chars) before runnin
 
 ### Auth quick check
 
+Open the UI: `/login` or `/signup` → redirects to `/applications` after success.
+Navbar shows your email + Logout when signed in.
+
 ```bash
-# Login as USER
+# Login as USER (API)
 curl -s -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
   -d "{\"email\":\"user@arbisoft.com\",\"password\":\"UserPass123!\"}"
-
-# Authenticated list (replace TOKEN)
-curl -s http://localhost:3000/api/applications \
-  -H "Authorization: Bearer TOKEN"
-
-# ADMIN-only cross-user list
-curl -s "http://localhost:3000/api/applications?all=true" \
-  -H "Authorization: Bearer ADMIN_TOKEN"
 ```
-
-- Missing/invalid Bearer token → **401**
-- USER calling `?all=true` → **403**
-- ADMIN calling `?all=true` → **200** (all users' applications)
 
 ---
 
