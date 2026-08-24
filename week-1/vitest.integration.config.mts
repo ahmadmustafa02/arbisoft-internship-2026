@@ -16,6 +16,7 @@ export default defineConfig({
     globals: false,
     env: {
       DATABASE_URL: 'file:./prisma/test.db',
+      JWT_SECRET: 'integration-test-secret-16+',
     },
     globalSetup: ['./tests/integration/global-setup.ts'],
     setupFiles: ['./tests/integration/setup.ts'],

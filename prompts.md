@@ -972,13 +972,49 @@ ADMIN-only endpoint tested with both a USER token (expect 403) and ADMIN token
 
 
 ---
+
+### Day 2 - 20 Aug, 2026
+
 #### Prompt 2: Frontend auth wiring (login/signup/applications)
 
 **Prompt used:**
-Context: Backend JWT auth done. Wire frontend end-to-end: login/signup pages (RHF+Zod),
-RTK Query Bearer token + login/signup/applications endpoints + 401 handling,
-/applications CRUD UI, navbar email/logout, AuthGuard on /applications.
-Plan first (token storage tradeoff); then lint, build, tests; document manual E2E flow.
+Context: Continuing the Job Applications Tracker (Next.js + Prisma). Backend JWT auth 
+and role-based authorization are done and tested (signup/login endpoints, owner-scoped 
+Application/Interview routes, ADMIN ?all=true rule). The frontend currently has no 
+login UI and the existing RTK Query setup (contact form, todos) doesn't send auth 
+tokens. Today's task: wire the frontend to actually use this real backend end-to-end.
+
+Task, step by step:
+
+1. Build simple login and signup pages (/login, /signup) using the existing form 
+   patterns (react-hook-form + zod, consistent with the contact form's style). On 
+   successful login/signup, store the JWT (client-side, e.g. in memory via Redux 
+   state or a cookie — explain the tradeoff and pick one) and redirect to a protected 
+   page.
+
+2. Extend the RTK Query api slice (lib/store/api.ts) to:
+   - Include the JWT in the Authorization header on all requests to protected 
+     endpoints (a prepareHeaders function reading the token from Redux state)
+   - Add endpoints for login and signup mutations
+   - Handle 401 responses gracefully (e.g., clear the stored token and redirect to 
+     login)
+
+3. Build a simple Applications page (/applications) that lists the logged-in user's 
+   applications using the real backend (not mocked), with basic create/update/delete 
+   UI — doesn't need to be fancy, just functional and correctly wired to the 
+   authenticated API.
+
+4. Add a logout action (clear token, redirect to login) and a simple way to see 
+   who's logged in (e.g., show the user's email in the navbar) and conditionally 
+   show login/logout links.
+
+5. Protect the /applications route — redirect to /login if there's no valid token.
+
+Show me the plan before writing code, including how you're handling token storage 
+and why. After implementing, run lint, build, and the existing test suite to confirm 
+nothing broke. Then walk me through the manual end-to-end flow to test: signup → 
+login → view applications → create one → logout → confirm redirected when trying to 
+access /applications again without logging in.
 
 **What it generated:**
 - Redux auth slice + sessionStorage hydrate (token survives refresh in same tab)
@@ -990,6 +1026,53 @@ Plan first (token storage tradeoff); then lint, build, tests; document manual E2
 **Review notes:**
 - Token: Redux (canonical for RTK) + sessionStorage (tab refresh), not localStorage/httpOnly
 - Client guard is UX only; API still returns 401 without JWT
+
+
+---
+#### Prompt 3: Week 3 API + integration auth/CRUD tests
+
+**Prompt used:**
+Context: Continuing the Job Applications Tracker (Next.js + Prisma). JWT auth, 
+role-based authorization, and frontend integration are done and manually verified. 
+Now adding the required test coverage for Week 3: API tests covering auth + CRUD + 
+error paths, and an integration test covering the full happy path end-to-end.
+
+Task, step by step:
+
+1. Add at least 5 API tests covering:
+   - Signup success (201) and signup with an already-used email (409/400)
+   - Login success (200, returns token) and login with wrong password (401)
+   - An authenticated request to a protected route succeeds; the same request with 
+     no token returns 401
+   - A USER hitting the ADMIN-only ?all=true endpoint returns 403; an ADMIN hitting 
+     it returns 200
+   Use the same mocking approach as the existing route tests (mocked Prisma) unless 
+   there's a good reason to do otherwise here — explain if so.
+
+2. Add at least 1 integration test (using the real test database setup from Week 2) 
+   that runs the full happy path end-to-end: signup a new user → log in → create an 
+   application as that user → confirm it's only visible to that user, not others → 
+   update its status → delete it. This should exercise real JWT verification and 
+   real database writes, not mocks.
+
+3. Make sure existing tests that relied on the old seed-user scoping are updated or 
+   removed if they're now redundant with the new auth-based tests.
+
+Show me the plan before writing code. After implementing, run the full test suite 
+(unit + integration), lint, and build, confirm everything passes and show the final 
+test count.
+
+**What it generated:**
+- app/api/auth/signup/route.test.ts and login/route.test.ts (mocked Prisma, real bcrypt/JWT)
+- Confirmed applications/route.test.ts already covers 401 / USER 403 / ADMIN 200
+- tests/integration/auth-applications.e2e.test.ts full happy path on test.db
+- JWT_SECRET added to vitest.integration.config.mts env
+
+**Review notes:**
+- Unit API tests stay mocked-Prisma for speed; one integration test owns real JWT+DB
+- No leftover seed-user route tests to remove
+
+
 
 
 
