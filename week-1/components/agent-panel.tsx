@@ -2,25 +2,49 @@
 
 import { useState, type FormEvent } from 'react';
 
-interface ToolCallView {
-  name: string;
-  args: unknown;
-  result: unknown;
-}
+import type { AgentStreamEvent, ToolCallRecord } from '@/lib/agent/types';
 
-interface AgentSuccessBody {
-  answer: string;
-  toolCalls: ToolCallView[];
-  iterations?: number;
+function statusLabel(event: AgentStreamEvent): string {
+  switch (event.type) {
+    case 'thinking':
+      return `Thinking… (step ${event.iteration})`;
+    case 'tool_call': {
+      if (
+        event.name === 'search_web' &&
+        typeof event.args === 'object' &&
+        event.args !== null &&
+        'query' in event.args &&
+        typeof (event.args as { query: unknown }).query === 'string'
+      ) {
+        return `Searching for “${(event.args as { query: string }).query}”…`;
+      }
+      return `Calling ${event.name}…`;
+    }
+    case 'tool_result':
+      return `Got results from ${event.name}, thinking…`;
+    case 'final_answer':
+      return 'Done.';
+    case 'error':
+      return event.message;
+    default:
+      return 'Working…';
+  }
 }
 
 export function AgentPanel() {
   const [message, setMessage] = useState('');
   const [answer, setAnswer] = useState<string | null>(null);
-  const [toolCalls, setToolCalls] = useState<ToolCallView[]>([]);
+  const [toolCalls, setToolCalls] = useState<ToolCallRecord[]>([]);
   const [iterations, setIterations] = useState<number | null>(null);
+  const [statusLog, setStatusLog] = useState<string[]>([]);
+  const [liveStatus, setLiveStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  function appendStatus(line: string): void {
+    setLiveStatus(line);
+    setStatusLog((prev) => [...prev, line]);
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -34,6 +58,8 @@ export function AgentPanel() {
     setAnswer(null);
     setToolCalls([]);
     setIterations(null);
+    setStatusLog([]);
+    setLiveStatus(null);
 
     try {
       const response = await fetch('/api/agent', {
@@ -42,9 +68,11 @@ export function AgentPanel() {
         body: JSON.stringify({ message: trimmed }),
       });
 
-      const body: unknown = await response.json().catch(() => null);
+      const contentType = response.headers.get('content-type') ?? '';
 
-      if (!response.ok) {
+      // Pre-stream JSON errors (validation / config).
+      if (!response.ok || !contentType.includes('ndjson')) {
+        const body: unknown = await response.json().catch(() => null);
         const apiError =
           typeof body === 'object' &&
           body !== null &&
@@ -56,16 +84,71 @@ export function AgentPanel() {
         return;
       }
 
-      const success = body as AgentSuccessBody;
-      setAnswer(success.answer);
-      setToolCalls(Array.isArray(success.toolCalls) ? success.toolCalls : []);
-      setIterations(
-        typeof success.iterations === 'number' ? success.iterations : null,
-      );
+      if (!response.body) {
+        setError('No response stream from agent.');
+        return;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let sawFinal = false;
+      let streamError: string | null = null;
+
+      const handleEvent = (event: AgentStreamEvent): void => {
+        appendStatus(statusLabel(event));
+        if (event.type === 'final_answer') {
+          sawFinal = true;
+          setAnswer(event.answer);
+          setToolCalls(event.toolCalls);
+          setIterations(event.iterations);
+        } else if (event.type === 'error') {
+          streamError = event.message;
+          setError(event.message);
+        }
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+
+        for (const line of lines) {
+          const trimmedLine = line.trim();
+          if (!trimmedLine) {
+            continue;
+          }
+
+          try {
+            handleEvent(JSON.parse(trimmedLine) as AgentStreamEvent);
+          } catch {
+            // skip malformed line
+          }
+        }
+      }
+
+      const trailing = buffer.trim();
+      if (trailing) {
+        try {
+          handleEvent(JSON.parse(trailing) as AgentStreamEvent);
+        } catch {
+          // ignore incomplete trailing junk
+        }
+      }
+
+      if (!sawFinal && !streamError) {
+        setError('Agent stream ended without a final answer.');
+      }
     } catch {
       setError('Network error. Please try again.');
     } finally {
       setIsLoading(false);
+      setLiveStatus(null);
     }
   }
 
@@ -94,9 +177,27 @@ export function AgentPanel() {
           disabled={isLoading || message.trim().length === 0}
           className="w-fit rounded-full bg-foreground px-5 py-3 text-sm font-medium text-background transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {isLoading ? 'Thinking…' : 'Ask agent'}
+          {isLoading ? 'Running…' : 'Ask agent'}
         </button>
       </form>
+
+      {(isLoading || statusLog.length > 0) && (
+        <section
+          className="flex max-w-2xl flex-col gap-2"
+          aria-live="polite"
+          aria-label="Agent progress"
+        >
+          <h2 className="text-lg font-semibold tracking-tight">Progress</h2>
+          {liveStatus ? (
+            <p className="text-sm font-medium text-foreground">{liveStatus}</p>
+          ) : null}
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground/70">
+            {statusLog.map((line, index) => (
+              <li key={`${index}-${line}`}>{line}</li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {error ? (
         <p

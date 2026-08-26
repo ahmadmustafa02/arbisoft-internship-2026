@@ -7,12 +7,15 @@ import { getGroqClient, getGroqModel } from '@/lib/agent/llm';
 import { getTool, listTools } from '@/lib/agent/tools';
 import {
   AgentLoopError,
+  type AgentEventHandler,
   type AgentResponse,
   type ToolCallRecord,
 } from '@/lib/agent/types';
 
 /** Hard stop so a runaway model cannot loop tools forever (cost + hung requests). */
 export const MAX_AGENT_ITERATIONS = 6;
+
+const RESULT_SUMMARY_MAX = 220;
 
 const SYSTEM_PROMPT = `You are a careful research assistant with access to a web search tool.
 
@@ -34,10 +37,24 @@ function toChatTools(): ChatCompletionTool[] {
   }));
 }
 
+function summarizeToolResult(result: unknown): string {
+  try {
+    const raw = JSON.stringify(result);
+    if (raw.length <= RESULT_SUMMARY_MAX) {
+      return raw;
+    }
+    return `${raw.slice(0, RESULT_SUMMARY_MAX - 1)}…`;
+  } catch {
+    return '[unserializable tool result]';
+  }
+}
+
 async function executeRegisteredTool(
   name: string,
   rawArgs: string,
-): Promise<{ ok: true; args: unknown; result: unknown } | { ok: false; error: string }> {
+): Promise<
+  { ok: true; args: unknown; result: unknown } | { ok: false; error: string }
+> {
   const tool = getTool(name);
   if (!tool) {
     return {
@@ -77,11 +94,22 @@ async function executeRegisteredTool(
 }
 
 /**
- * Think → act → observe loop against Groq tool calling.
+ * Think → act → observe loop with optional progressive events.
  * Stops when the model returns a final text answer (no tool_calls),
  * or when MAX_AGENT_ITERATIONS is reached.
  */
-export async function runAgentLoop(userMessage: string): Promise<AgentResponse> {
+export async function runAgentLoop(
+  userMessage: string,
+  onEvent?: AgentEventHandler,
+): Promise<AgentResponse> {
+  const emit = async (
+    event: Parameters<NonNullable<AgentEventHandler>>[0],
+  ): Promise<void> => {
+    if (onEvent) {
+      await onEvent(event);
+    }
+  };
+
   const client = getGroqClient();
   const tools = toChatTools();
   const toolCalls: ToolCallRecord[] = [];
@@ -92,6 +120,8 @@ export async function runAgentLoop(userMessage: string): Promise<AgentResponse> 
   ];
 
   for (let iteration = 1; iteration <= MAX_AGENT_ITERATIONS; iteration += 1) {
+    await emit({ type: 'thinking', iteration });
+
     let completion;
     try {
       completion = await client.chat.completions.create({
@@ -119,7 +149,19 @@ export async function runAgentLoop(userMessage: string): Promise<AgentResponse> 
       if (!answer) {
         throw new AgentLoopError('Model returned an empty final answer.');
       }
-      return { answer, toolCalls, iterations: iteration };
+
+      const response: AgentResponse = {
+        answer,
+        toolCalls,
+        iterations: iteration,
+      };
+      await emit({
+        type: 'final_answer',
+        answer: response.answer,
+        toolCalls: response.toolCalls,
+        iterations: response.iterations,
+      });
+      return response;
     }
 
     messages.push({
@@ -133,6 +175,21 @@ export async function runAgentLoop(userMessage: string): Promise<AgentResponse> 
         continue;
       }
 
+      let parsedArgs: unknown = call.function.arguments;
+      try {
+        parsedArgs = call.function.arguments.trim()
+          ? JSON.parse(call.function.arguments)
+          : {};
+      } catch {
+        parsedArgs = call.function.arguments;
+      }
+
+      await emit({
+        type: 'tool_call',
+        name: call.function.name,
+        args: parsedArgs,
+      });
+
       const execution = await executeRegisteredTool(
         call.function.name,
         call.function.arguments,
@@ -144,6 +201,11 @@ export async function runAgentLoop(userMessage: string): Promise<AgentResponse> 
           args: execution.args,
           result: execution.result,
         });
+        await emit({
+          type: 'tool_result',
+          name: call.function.name,
+          summary: summarizeToolResult(execution.result),
+        });
         messages.push({
           role: 'tool',
           tool_call_id: call.id,
@@ -154,6 +216,11 @@ export async function runAgentLoop(userMessage: string): Promise<AgentResponse> 
           name: call.function.name,
           args: call.function.arguments,
           result: { error: execution.error },
+        });
+        await emit({
+          type: 'tool_result',
+          name: call.function.name,
+          summary: summarizeToolResult({ error: execution.error }),
         });
         messages.push({
           role: 'tool',

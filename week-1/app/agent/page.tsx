@@ -17,11 +17,9 @@ export default function AgentPage() {
           Research agent
         </h1>
         <p className="max-w-2xl text-base leading-7 text-foreground/70">
-          Core loop only (think → act → observe) with Groq and a{' '}
-          <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-sm dark:bg-white/[.08]">
-            search_web
-          </code>{' '}
-          tool. Memory, hooks, and file plugins land tomorrow.
+          Core loop with live NDJSON streaming — watch Thinking → Searching →
+          results as the agent works. Memory, hooks, and file plugins still land
+          next.
         </p>
         <AgentPanel />
       </div>

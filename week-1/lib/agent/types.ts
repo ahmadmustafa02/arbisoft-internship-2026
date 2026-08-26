@@ -39,6 +39,23 @@ export interface AgentResponse {
   iterations: number;
 }
 
+/** NDJSON stream events from POST /api/agent */
+export type AgentStreamEvent =
+  | { type: 'thinking'; iteration: number }
+  | { type: 'tool_call'; name: string; args: unknown }
+  | { type: 'tool_result'; name: string; summary: string }
+  | {
+      type: 'final_answer';
+      answer: string;
+      toolCalls: ToolCallRecord[];
+      iterations: number;
+    }
+  | { type: 'error'; message: string };
+
+export type AgentEventHandler = (
+  event: AgentStreamEvent,
+) => void | Promise<void>;
+
 export class AgentConfigError extends Error {
   constructor(message: string) {
     super(message);

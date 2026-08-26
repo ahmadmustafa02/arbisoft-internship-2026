@@ -1073,16 +1073,93 @@ test count.
 - No leftover seed-user route tests to remove
 
 
+
 ---
+
+
+
+
 ## Week 4 — Agentic AI: Core Agent Loop
+
+### Day 1,2 - 24-25 Aug, 2026
+
+- Spent going deeper into the Week 4 concepts, agent architecture (planner/executor/memory loop), function calling, the different memory types (in-context, key-value, vector), hooks, and the ReAct pattern specifically (reason → act → observe loop).
+- Made archetecture diagrams for tomorrow build
+
+---
+
+
 ### Day 3 - 26 Aug, 2026
 
 ---
-#### Prompt 1: Research agent core loop — Groq tool calling, multi-step reasoning
+#### Prompt 1: Research agent core loop — Groq tool calling, multi-step reasoning 
 
 **Prompt used:**
-(Core loop only: Groq + search_web + max-iter loop + /api/agent + minimal /agent UI.
-Memory/hooks/file plugin deferred to tomorrow.)
+Context: Continuing the same Next.js + TypeScript + Prisma app from Weeks 1-3. 
+Week 4 introduces agentic AI — this session builds the CORE agent loop (LLM + tool 
+calling + multi-step reasoning) inside the existing app. Memory persistence, hooks, 
+file-read plugin, and structured output come in a separate session tomorrow — do 
+NOT implement those yet, keep this scoped strictly to the core loop.
+
+Requirements — write production-quality, industry-standard TypeScript. No shortcuts, 
+no junior-level mistakes: proper typing (no `any`), clear separation of concerns, 
+error handling on every external call (LLM API, tool execution), input validation 
+with Zod, environment variables for secrets/config (never hardcoded), and code that 
+reads like it belongs in a real production codebase, not a tutorial.
+
+Task, step by step:
+
+1. Set up the Groq client:
+   - lib/agent/llm.ts — wraps the Groq SDK (OpenAI-compatible client), model 
+     `llama-3.3-70b-versatile`, reads GROQ_API_KEY from env, throws a clear typed 
+     error if the key is missing at startup, not on first call
+   - Add GROQ_API_KEY to .env.example
+
+2. Define the tool contract:
+   - lib/agent/types.ts — strict types for Tool (name, description, JSON schema, 
+     execute function), ToolCall, ToolResult, AgentMessage, AgentResponse
+   - lib/agent/tools/index.ts — a typed tool registry (name → Tool), not a raw array, 
+     so lookups are O(1) and adding a new tool later is one entry
+
+3. Implement the first tool:
+   - lib/agent/tools/webSearch.ts — search_web(query: string), calls a real search 
+     API (your choice — e.g. Tavily, Serper, or Brave Search API; pick one with a 
+     usable free tier and explain the choice), returns typed, truncated results 
+     (don't dump raw unbounded text back into the LLM context)
+   - Validate the tool's input args with Zod before executing, reject malformed 
+     calls from the LLM gracefully instead of crashing
+
+4. Build the agent loop:
+   - lib/agent/loop.ts — implements think → act → observe → repeat:
+     a. Send message array + tool schemas to Groq
+     b. If Groq returns a tool_call, execute the corresponding tool, append the 
+        result as a tool message, loop back to (a)
+     c. If Groq returns a final answer with no tool call, return it
+   - Enforce a max iteration cap (e.g. 6) to prevent infinite tool-call loops — 
+     this is a real production concern, not optional
+   - Handle the case where the LLM requests a tool that doesn't exist in the 
+     registry (return a clear error back to the model, don't crash the request)
+
+5. Wire up the API route:
+   - app/api/agent/route.ts — POST endpoint, accepts { message: string }, runs the 
+     loop, returns { answer: string, toolCalls: {name, args, result}[] }
+   - Validate the request body with Zod, return 400 on invalid input, 500 with a 
+     generic message on unexpected errors (never leak stack traces or API keys 
+     in the response)
+
+6. Minimal UI:
+   - app/agent/page.tsx — a simple input + submit + answer display, calling 
+     /api/agent. Keep this basic; the full chat UI with live tool-call log panel 
+     is tomorrow's task, not today's.
+
+Show me the plan before writing code, specifically how the multi-step loop decides 
+when to stop calling tools vs return a final answer, and why the iteration cap 
+matters. After implementing, run lint and build. Then demonstrate with two examples:
+(1) a simple question needing exactly one search, and (2) a multi-hop question that 
+requires two sequential searches (e.g. "who is the CEO of the company that owns 
+[X], and when was that company founded") — show the full toolCalls array for the 
+multi-hop case so the reasoning chain is visible.
+---
 
 **What it generated:**
 - lib/agent: types, llm (Groq via openai SDK), loop (max 6), schema
@@ -1094,9 +1171,53 @@ Memory/hooks/file plugin deferred to tomorrow.)
 - Stop when model returns text without tool_calls; iteration cap prevents runaway cost
 - Tavily chosen for agent-friendly JSON + free tier
 
+---
+#### Prompt 2: Stream intermediate agent loop steps (NDJSON)
 
+**Prompt used:**
+Context: Continuing the Week 4 agent (Groq + tool calling + web search, core loop 
+built today). Right now the API waits for the full multi-step loop to finish before 
+returning anything — for a multi-hop question with 2-3 sequential searches, the user 
+just sees nothing until the very end. Adding streaming of intermediate steps, since 
+this is a genuine UX gap in what I already shipped today, not a new unrelated feature.
 
+Task, step by step:
+
+1. Convert POST /api/agent to stream intermediate status updates as the loop 
+   progresses, not just the final answer. Use a reasonable streaming approach for 
+   Next.js Route Handlers (e.g., a ReadableStream returning newline-delimited JSON 
+   events, or Server-Sent Events — your call, explain which and why).
+
+2. Stream events for: "thinking" (before each LLM call), "tool_call" (when a tool 
+   is about to run, include the tool name and args), "tool_result" (when it 
+   completes, include a truncated result summary), and "final_answer" (the last 
+   event, with the complete answer and full toolCalls array).
+
+3. Update the /agent page UI to consume this stream and show live status as it 
+   happens — e.g., "Thinking..." → "Searching for X..." → "Got results, thinking..." 
+   → "Searching for Y..." → final answer. Doesn't need to be fancy, just visibly 
+   show progress instead of a blank wait.
+
+4. Make sure this doesn't break the existing max-iteration cap or error handling — 
+   if something fails mid-stream, send a clear error event rather than just cutting 
+   the connection silently.
+
+Show me the plan before writing code, specifically how you're structuring the stream 
+format and how the frontend consumes it. After implementing, run lint and build, then 
+demonstrate the multi-hop example again and confirm I can see each step appear live 
+in the UI as it happens, not all at once at the end.
+
+**What it generated:**
+- runAgentLoop(onEvent) emits stream events; route returns ReadableStream NDJSON
+- AgentPanel reads the stream line-by-line and shows a live Progress list
+- Mid-stream failures emit { type: "error" } then close (no silent cut)
+
+**Review notes:**
+- NDJSON chosen over SSE for POST + simple fetch parsing
+- Pre-stream validation still returns JSON 400
 
 ---
+
+
 
 
