@@ -1073,6 +1073,30 @@ test count.
 - No leftover seed-user route tests to remove
 
 
+---
+## Week 4 — Agentic AI: Core Agent Loop
+### Day 3 - 26 Aug, 2026
 
+---
+#### Prompt 1: Research agent core loop — Groq tool calling, multi-step reasoning
+
+**Prompt used:**
+(Core loop only: Groq + search_web + max-iter loop + /api/agent + minimal /agent UI.
+Memory/hooks/file plugin deferred to tomorrow.)
+
+**What it generated:**
+- lib/agent: types, llm (Groq via openai SDK), loop (max 6), schema
+- tools/webSearch.ts (Tavily) + tools/index.ts registry
+- POST /api/agent + app/agent minimal UI
+- .env.example GROQ_API_KEY + TAVILY_API_KEY; nav Agent link
+
+**Review notes:**
+- Stop when model returns text without tool_calls; iteration cap prevents runaway cost
+- Tavily chosen for agent-friendly JSON + free tier
+
+
+
+
+---
 
 

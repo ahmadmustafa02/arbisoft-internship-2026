@@ -9,4 +9,5 @@ export const primaryNavLinks: readonly NavLink[] = [
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
   { href: '/todos', label: 'Todos' },
+  { href: '/agent', label: 'Agent' },
 ];
