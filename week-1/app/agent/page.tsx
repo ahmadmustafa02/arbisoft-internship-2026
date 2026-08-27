@@ -17,9 +17,9 @@ export default function AgentPage() {
           Research agent
         </h1>
         <p className="max-w-2xl text-base leading-7 text-foreground/70">
-          Streaming research agent with session memory (facts survive across
-          requests) and tool-call hooks logged to the Progress panel. File-read
-          plugin comes next.
+          Streaming research agent with session memory, tool-call hooks, web
+          search, and file upload (<code className="font-mono text-sm">read_file</code>{' '}
+          for .txt / .pdf).
         </p>
         <AgentPanel />
       </div>

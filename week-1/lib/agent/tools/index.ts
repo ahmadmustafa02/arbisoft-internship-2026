@@ -1,4 +1,5 @@
 import type { Tool } from '@/lib/agent/types';
+import { readFileTool } from '@/lib/agent/tools/readFile';
 import { webSearchTool } from '@/lib/agent/tools/webSearch';
 
 /**
@@ -6,6 +7,7 @@ import { webSearchTool } from '@/lib/agent/tools/webSearch';
  */
 export const toolRegistry: Readonly<Record<string, Tool>> = {
   [webSearchTool.name]: webSearchTool as Tool,
+  [readFileTool.name]: readFileTool as Tool,
 };
 
 export function getTool(name: string): Tool | undefined {

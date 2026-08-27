@@ -5,6 +5,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { AgentStreamEvent, ToolCallRecord } from '@/lib/agent/types';
 
 const SESSION_STORAGE_KEY = 'arbisoft.agent.sessionId';
+const UPLOADS_STORAGE_KEY = 'arbisoft.agent.uploadedFiles';
+
+type UploadedFileRef = { reference: string; fileName: string };
 
 function statusLabel(event: AgentStreamEvent): string {
   switch (event.type) {
@@ -19,6 +22,15 @@ function statusLabel(event: AgentStreamEvent): string {
         typeof (event.args as { query: unknown }).query === 'string'
       ) {
         return `Searching for “${(event.args as { query: string }).query}”…`;
+      }
+      if (
+        event.name === 'read_file' &&
+        typeof event.args === 'object' &&
+        event.args !== null &&
+        'reference' in event.args &&
+        typeof (event.args as { reference: unknown }).reference === 'string'
+      ) {
+        return `Reading file ${(event.args as { reference: string }).reference}…`;
       }
       return `Calling ${event.name}…`;
     }
@@ -40,7 +52,12 @@ function statusLabel(event: AgentStreamEvent): string {
 
 export function AgentPanel() {
   const [message, setMessage] = useState('');
+  // Always null on first render (server + client) to avoid hydration mismatch.
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFileRef[]>([]);
+  const [clientReady, setClientReady] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
   const [answer, setAnswer] = useState<string | null>(null);
   const [toolCalls, setToolCalls] = useState<ToolCallRecord[]>([]);
   const [iterations, setIterations] = useState<number | null>(null);
@@ -53,11 +70,31 @@ export function AgentPanel() {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
-    if (stored) {
-      setSessionId(stored);
-    }
+    const storedSession = sessionStorage.getItem(SESSION_STORAGE_KEY);
+    const storedUploads = sessionStorage.getItem(UPLOADS_STORAGE_KEY);
+
+    queueMicrotask(() => {
+      if (storedSession) {
+        setSessionId(storedSession);
+      }
+      if (storedUploads) {
+        try {
+          const parsed = JSON.parse(storedUploads) as UploadedFileRef[];
+          if (Array.isArray(parsed)) {
+            setUploadedFiles(parsed);
+          }
+        } catch {
+          // ignore corrupt cache
+        }
+      }
+      setClientReady(true);
+    });
   }, []);
+
+  function persistUploads(files: UploadedFileRef[]): void {
+    setUploadedFiles(files);
+    sessionStorage.setItem(UPLOADS_STORAGE_KEY, JSON.stringify(files));
+  }
 
   function appendStatus(line: string): void {
     setLiveStatus(line);
@@ -87,6 +124,7 @@ export function AgentPanel() {
         body: JSON.stringify({
           message: trimmed,
           ...(sessionId ? { sessionId } : {}),
+          ...(uploadedFiles.length > 0 ? { uploadedFiles } : {}),
         }),
       });
 
@@ -178,11 +216,71 @@ export function AgentPanel() {
 
   function resetSession(): void {
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    sessionStorage.removeItem(UPLOADS_STORAGE_KEY);
     setSessionId(null);
     setSavedFacts([]);
     setStatusLog([]);
     setAnswer(null);
     setToolCalls([]);
+    setUploadedFiles([]);
+    setSelectedFile(null);
+  }
+
+  async function onUpload(): Promise<void> {
+    if (!selectedFile || isUploading) {
+      return;
+    }
+
+    setIsUploading(true);
+    setError(null);
+
+    try {
+      const form = new FormData();
+      form.append('file', selectedFile);
+      if (sessionId) {
+        form.append('sessionId', sessionId);
+      }
+
+      const response = await fetch('/api/agent/upload', {
+        method: 'POST',
+        body: form,
+      });
+      const body: unknown = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const apiError =
+          typeof body === 'object' &&
+          body !== null &&
+          'error' in body &&
+          typeof (body as { error: unknown }).error === 'string'
+            ? (body as { error: string }).error
+            : 'Upload failed.';
+        setError(apiError);
+        return;
+      }
+
+      const payload = body as {
+        reference: string;
+        fileName: string;
+        sessionId: string;
+      };
+
+      setSessionId(payload.sessionId);
+      sessionStorage.setItem(SESSION_STORAGE_KEY, payload.sessionId);
+      persistUploads(
+        uploadedFiles.some((file) => file.reference === payload.reference)
+          ? uploadedFiles
+          : [
+              ...uploadedFiles,
+              { reference: payload.reference, fileName: payload.fileName },
+            ],
+      );
+      setSelectedFile(null);
+    } catch {
+      setError('Upload network error. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
   }
 
   return (
@@ -196,7 +294,9 @@ export function AgentPanel() {
           <span>
             Session:{' '}
             <code className="font-mono">
-              {sessionId ?? 'new (created on first ask)'}
+              {!clientReady
+                ? '…'
+                : (sessionId ?? 'new (created on first ask)')}
             </code>
           </span>
           <button
@@ -221,6 +321,44 @@ export function AgentPanel() {
           placeholder="Ask a research question…"
           className="resize-y rounded-md border border-black/15 bg-background px-3 py-2 text-sm outline-none focus:border-foreground dark:border-white/20"
         />
+
+        <div className="flex flex-col gap-2 rounded-md border border-black/10 p-3 dark:border-white/10">
+          <label htmlFor="agent-file" className="text-sm font-medium">
+            Upload .txt or .pdf (max 2MB)
+          </label>
+          <input
+            id="agent-file"
+            type="file"
+            accept=".txt,.pdf,text/plain,application/pdf"
+            onChange={(event) => {
+              setSelectedFile(event.target.files?.[0] ?? null);
+            }}
+            className="text-sm"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              void onUpload();
+            }}
+            disabled={!selectedFile || isUploading}
+            className="w-fit rounded-full border border-black/15 px-4 py-2 text-sm font-medium dark:border-white/20 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {isUploading ? 'Uploading…' : 'Upload file'}
+          </button>
+          {uploadedFiles.length > 0 ? (
+            <ul className="space-y-1 text-xs text-foreground/60">
+              {uploadedFiles.map((file) => (
+                <li key={file.reference}>
+                  {file.fileName}{' '}
+                  <code className="font-mono text-foreground/80">
+                    {file.reference}
+                  </code>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+
         <button
           type="submit"
           disabled={isLoading || message.trim().length === 0}

@@ -12,6 +12,7 @@ import {
   resolveSessionId,
 } from '@/lib/agent/memory';
 import { getTool, listTools } from '@/lib/agent/tools';
+import { listUploadsForSession } from '@/lib/agent/uploads';
 import {
   AgentLoopError,
   type AgentEventHandler,
@@ -24,16 +25,36 @@ export const MAX_AGENT_ITERATIONS = 6;
 
 const RESULT_SUMMARY_MAX = 220;
 
-const BASE_SYSTEM_PROMPT = `You are a careful research assistant with access to a web search tool.
+const BASE_SYSTEM_PROMPT = `You are a careful research assistant with access to tools:
+- search_web: look up current or verifiable facts on the web
+- read_file: read a user-uploaded .txt or .pdf by its reference id (file_…)
 
 Rules:
-- Use search_web when you need current or verifiable facts.
-- For multi-hop questions, search step by step: use earlier results to form the next query.
-- Do not invent URLs or citations.
-- When you have enough evidence, answer clearly in plain language without calling more tools.
+- Use search_web when you need current or verifiable web facts.
+- Use read_file when the user asks about an uploaded document; pass the exact reference id.
+- If uploaded files are listed below and the question is about the user's education, jobs, resume, or anything in those documents: you MUST call read_file first. Never ask the user to re-upload a file that is already listed.
+- For multi-hop questions, search/read step by step.
+- Do not invent URLs, citations, or file contents.
+- When you have enough evidence, answer clearly without more tool calls.
 - Keep answers concise but complete.
 - If the user asks you to remember something, acknowledge it; durable facts are stored after your reply.
 - Prefer recalling Known facts from prior turns when the user asks about them.`;
+
+function formatUploadedFilesForPrompt(
+  files: { reference: string; fileName: string }[],
+): string {
+  if (files.length === 0) {
+    return '';
+  }
+  const lines = files
+    .map((file) => `- ${file.fileName} → reference: ${file.reference}`)
+    .join('\n');
+  return [
+    'User-uploaded files available this turn (call read_file with the reference):',
+    lines,
+    'Required: if the question depends on these files, call read_file before answering.',
+  ].join('\n');
+}
 
 function toChatTools(): ChatCompletionTool[] {
   return listTools().map((tool) => ({
@@ -105,6 +126,7 @@ async function executeRegisteredTool(
 export interface RunAgentLoopOptions {
   userMessage: string;
   sessionId?: string;
+  uploadedFiles?: { reference: string; fileName: string }[];
   onEvent?: AgentEventHandler;
 }
 
@@ -127,9 +149,19 @@ export async function runAgentLoop(
   const sessionId = await resolveSessionId(options.sessionId);
   const priorFacts = await loadSessionFacts(sessionId);
   const memoryBlock = formatFactsForSystemPrompt(priorFacts);
-  const systemContent = memoryBlock
-    ? `${BASE_SYSTEM_PROMPT}\n\n${memoryBlock}`
-    : BASE_SYSTEM_PROMPT;
+
+  const fromClient = options.uploadedFiles ?? [];
+  const fromDisk = await listUploadsForSession(sessionId);
+  const mergedUploads = new Map<string, { reference: string; fileName: string }>();
+  for (const file of [...fromDisk, ...fromClient]) {
+    mergedUploads.set(file.reference, file);
+  }
+  const uploadsBlock = formatUploadedFilesForPrompt([
+    ...mergedUploads.values(),
+  ]);
+  const systemContent = [BASE_SYSTEM_PROMPT, memoryBlock, uploadsBlock]
+    .filter((block) => block.length > 0)
+    .join('\n\n');
 
   const client = getGroqClient();
   const tools = toChatTools();

@@ -45,7 +45,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const { message: userMessage, sessionId } = parsed.data;
+  const { message: userMessage, sessionId, uploadedFiles } = parsed.data;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -57,6 +57,7 @@ export async function POST(request: Request): Promise<Response> {
         await runAgentLoop({
           userMessage,
           sessionId,
+          uploadedFiles,
           onEvent: (event) => {
             send(event);
           },

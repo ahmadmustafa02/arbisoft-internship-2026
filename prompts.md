@@ -1273,6 +1273,52 @@ the fact, and (2) show the tool-call log with timestamps for a multi-hop request
 - Hooks wrap all tools once via runWithToolHooks
 
 ---
+#### Prompt 4: File-read plugin (read_file + upload)
+
+**Prompt used:**
+Context: Continuing the Week 4 agent. Core loop, streaming, persistent memory, and 
+tool-call logging hook are done and verified. This session adds the file-read 
+plugin — the last Week 4 requirement.
+
+Task, step by step:
+
+1. lib/agent/tools/readFile.ts — a new tool the agent can call: read_file(reference), 
+   supporting .txt and .pdf (use a simple PDF-parsing library). Truncate large file 
+   contents before returning to the LLM, same principle as the web search tool.
+
+2. Add a simple file upload control on the /agent page: user uploads a file, it's 
+   stored temporarily (e.g., a scratch folder or in-memory for the session), and 
+   the agent gets a reference/path it can pass to read_file.
+
+3. Validate file type (.txt/.pdf only) and a reasonable size limit with Zod before 
+   accepting an upload; reject anything else clearly, not silently.
+
+4. Make sure this tool goes through the same logging hook as web search — no 
+   special-casing.
+
+Show me the plan before writing code. After implementing, run lint and build, then 
+demonstrate: upload a small .txt or .pdf, ask the agent a question that requires 
+reading it, and confirm the tool-call log shows the read_file call alongside any 
+web searches used in the same request.
+
+**What it generated:**
+- lib/agent/tools/readFile.ts + uploads scratch store under tmp/agent-uploads
+- POST /api/agent/upload; agent request accepts uploadedFiles for system prompt
+- AgentPanel file upload UI; registry includes read_file (hooked automatically)
+
+**Review notes:**
+- Opaque file_* references avoid path traversal
+- No special-casing in loop — read_file uses runWithToolHooks like search_web
+- Bug found in UI test: after uploading a resume PDF, asking education/jobs got
+  "please upload" with 0 tool calls — model ignored the file. Fixed by stronger
+  "MUST read_file" prompt, loading session uploads from disk, and persisting the
+  upload list in sessionStorage. Also fixed hydration mismatch from reading
+  sessionStorage on first render (server null vs client value).
+- PDF read failed in Next.js ("fake worker" / missing pdf.worker.mjs). Fixed by
+  serverExternalPackages for pdf-parse and setting PDFParse worker to a file://
+  URL via pdf-parse/worker getPath() (required on Windows).
+
+---
 
 
 
