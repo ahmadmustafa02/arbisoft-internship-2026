@@ -3,6 +3,16 @@ import { z } from 'zod';
 import { getGroqClient, getGroqModel } from '@/lib/agent/llm';
 import { prisma } from '@/lib/prisma';
 
+export {
+  FACT_RELEVANCE_THRESHOLD,
+  filterFactsByKeys,
+  selectRelevantFacts,
+} from '@/lib/agent/memory/selectRelevantFacts';
+export type {
+  RelevanceFallback,
+  SelectRelevantFactsOptions,
+} from '@/lib/agent/memory/selectRelevantFacts';
+
 export interface MemoryFact {
   key: string;
   value: string;

@@ -10,6 +10,7 @@ import {
   formatFactsForSystemPrompt,
   loadSessionFacts,
   resolveSessionId,
+  selectRelevantFacts,
 } from '@/lib/agent/memory';
 import { getTool, listTools } from '@/lib/agent/tools';
 import { listUploadsForSession } from '@/lib/agent/uploads';
@@ -148,7 +149,16 @@ export async function runAgentLoop(
 
   const sessionId = await resolveSessionId(options.sessionId);
   const priorFacts = await loadSessionFacts(sessionId);
-  const memoryBlock = formatFactsForSystemPrompt(priorFacts);
+  const relevantFacts = await selectRelevantFacts({
+    facts: priorFacts,
+    userMessage,
+  });
+  if (priorFacts.length > relevantFacts.length) {
+    console.info(
+      `[memory] injected ${relevantFacts.length}/${priorFacts.length} relevant facts`,
+    );
+  }
+  const memoryBlock = formatFactsForSystemPrompt(relevantFacts);
 
   const fromClient = options.uploadedFiles ?? [];
   const fromDisk = await listUploadsForSession(sessionId);

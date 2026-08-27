@@ -1319,6 +1319,42 @@ web searches used in the same request.
   URL via pdf-parse/worker getPath() (required on Windows).
 
 ---
+#### Prompt 5: Relevance-filtered memory injection
+
+**Prompt used:**
+Context: Continuing the Week 4 agent. Memory currently injects ALL stored facts into 
+every system prompt regardless of relevance to the current question — this won't 
+scale as facts accumulate, the same context-bloat problem vector memory is meant to 
+solve.
+
+Task:
+1. Add a relevance-filtering step before injecting facts: if a session has more than 
+   ~5 facts, use a quick LLM call to select only the ones relevant to the current 
+   message, instead of injecting everything. Below that threshold, inject all as 
+   before (not worth the overhead).
+2. Put this in a separate, testable function (lib/agent/memory/selectRelevantFacts.ts), 
+   not inline in the route.
+3. If relevance selection itself fails, fall back gracefully (inject all or none) 
+   rather than breaking the request.
+
+Explain first: why naive "inject everything" doesn't scale, what a real solution 
+(vector embeddings + similarity search) would look like, and why an LLM-based filter 
+is a reasonable middle ground here instead of building a full vector store today.
+
+After implementing, demo: a session with several distinct facts, ask something 
+relevant to only one, show only that fact gets injected.
+
+**What it generated:**
+- Moved memory helpers to lib/agent/memory/ (index + selectRelevantFacts)
+- selectRelevantFacts: ≤5 inject all; >5 short Groq JSON key pick; fallback all/none
+- loop.ts injects filtered facts; unit tests cover threshold + fallbacks
+
+**Review notes:**
+- Naive inject-all grows tokens and noise with every remembered fact
+- Production path would embed facts + top-k similarity; LLM filter is a cheap interim
+- Default error fallback is inject-all so a bad selector doesn't wipe recall
+
+---
 
 
 
