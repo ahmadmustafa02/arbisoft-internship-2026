@@ -37,6 +37,8 @@ export interface AgentResponse {
   answer: string;
   toolCalls: ToolCallRecord[];
   iterations: number;
+  sessionId: string;
+  savedFacts?: { key: string; value: string }[];
 }
 
 /** NDJSON stream events from POST /api/agent */
@@ -45,10 +47,19 @@ export type AgentStreamEvent =
   | { type: 'tool_call'; name: string; args: unknown }
   | { type: 'tool_result'; name: string; summary: string }
   | {
+      type: 'tool_log';
+      toolName: string;
+      durationMs: number;
+      timestamp: string;
+      error?: string;
+    }
+  | {
       type: 'final_answer';
       answer: string;
       toolCalls: ToolCallRecord[];
       iterations: number;
+      sessionId: string;
+      savedFacts?: { key: string; value: string }[];
     }
   | { type: 'error'; message: string };
 

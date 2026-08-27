@@ -1218,6 +1218,63 @@ in the UI as it happens, not all at once at the end.
 
 ---
 
+### Day 4 - 27 Aug, 2026
+
+#### Prompt 3: Persistent memory + tool-call logging hooks
+
+**Prompt used:**
+Context: Continuing the Week 4 agent (Groq + tool calling + web search + streaming, 
+built yesterday). This session adds persistent memory (across sessions, per mentor's 
+instruction) and a tool-call logging hook. Do NOT implement the file-read plugin yet 
+— that's a separate, later step.
+
+Task, step by step:
+
+1. Persistent memory (across sessions):
+   - Extend the Prisma schema: a Session model (id, createdAt) and a Fact model 
+     (id, sessionId, key, value, createdAt) — facts the agent extracts should 
+     survive across separate conversations, not just within one request's message 
+     array.
+   - After the loop produces a final answer, have a lightweight follow-up step 
+     extract any durable facts worth remembering (e.g., "the user's research topic 
+     is X") and persist them via Prisma.
+   - At the start of each new agent request, load previously stored facts and 
+     inject them into the system message so the agent has continuity across 
+     separate sessions.
+   - Keep this scoped and simple — prove the pattern works: something said in one 
+     session is recalled in a later, separate session. Don't over-engineer.
+
+2. Tool-call logging hook:
+   - lib/agent/hooks.ts — a pre-hook (before executing any tool) and post-hook 
+     (after) logging: timestamp, tool name, args, result summary or error, and 
+     duration in ms.
+   - Wire these into the existing loop in lib/agent/loop.ts generically — hooks 
+     should wrap tool execution once, not be copy-pasted per tool.
+   - Persist these logs via a simple ToolCallLog Prisma table (explain if you 
+     choose structured console output instead, and why).
+
+3. Update the /agent UI's existing Progress panel to also show hook-logged entries 
+   (timestamps, tool, duration) so the logging is visible, not just recorded silently.
+
+Show me the plan before writing code, specifically how memory persistence/retrieval 
+works end-to-end, and how the hook wraps tool execution without duplicating logic 
+per tool. After implementing, run lint and build, then demonstrate: (1) tell the 
+agent a fact in one request, start a completely separate request, confirm it recalls 
+the fact, and (2) show the tool-call log with timestamps for a multi-hop request.
+
+**What it generated:**
+- Session, Fact, ToolCallLog models + migration
+- lib/agent/memory.ts (load + extract/upsert) and hooks.ts (runWithToolHooks)
+- Loop injects facts into system prompt; streams tool_log + sessionId
+- AgentPanel sessionStorage session id + Progress hook lines
+
+**Review notes:**
+- Same sessionId across separate HTTP requests proves cross-session recall
+- Hooks wrap all tools once via runWithToolHooks
+
+---
+
+
 
 
 

@@ -7,6 +7,9 @@ import { prisma } from '@/lib/prisma';
  * while keeping the migrated schema intact.
  */
 beforeEach(async () => {
+  await prisma.toolCallLog.deleteMany();
+  await prisma.fact.deleteMany();
+  await prisma.session.deleteMany();
   await prisma.interview.deleteMany();
   await prisma.application.deleteMany();
   await prisma.company.deleteMany();

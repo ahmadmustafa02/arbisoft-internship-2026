@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import type { AgentStreamEvent, ToolCallRecord } from '@/lib/agent/types';
+
+const SESSION_STORAGE_KEY = 'arbisoft.agent.sessionId';
 
 function statusLabel(event: AgentStreamEvent): string {
   switch (event.type) {
@@ -22,6 +24,11 @@ function statusLabel(event: AgentStreamEvent): string {
     }
     case 'tool_result':
       return `Got results from ${event.name}, thinking…`;
+    case 'tool_log': {
+      const time = new Date(event.timestamp).toLocaleTimeString();
+      const suffix = event.error ? ` · error: ${event.error}` : '';
+      return `${time} · ${event.toolName} · ${event.durationMs}ms${suffix}`;
+    }
     case 'final_answer':
       return 'Done.';
     case 'error':
@@ -33,13 +40,24 @@ function statusLabel(event: AgentStreamEvent): string {
 
 export function AgentPanel() {
   const [message, setMessage] = useState('');
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const [answer, setAnswer] = useState<string | null>(null);
   const [toolCalls, setToolCalls] = useState<ToolCallRecord[]>([]);
   const [iterations, setIterations] = useState<number | null>(null);
+  const [savedFacts, setSavedFacts] = useState<
+    { key: string; value: string }[]
+  >([]);
   const [statusLog, setStatusLog] = useState<string[]>([]);
   const [liveStatus, setLiveStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (stored) {
+      setSessionId(stored);
+    }
+  }, []);
 
   function appendStatus(line: string): void {
     setLiveStatus(line);
@@ -58,6 +76,7 @@ export function AgentPanel() {
     setAnswer(null);
     setToolCalls([]);
     setIterations(null);
+    setSavedFacts([]);
     setStatusLog([]);
     setLiveStatus(null);
 
@@ -65,12 +84,14 @@ export function AgentPanel() {
       const response = await fetch('/api/agent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: trimmed }),
+        body: JSON.stringify({
+          message: trimmed,
+          ...(sessionId ? { sessionId } : {}),
+        }),
       });
 
       const contentType = response.headers.get('content-type') ?? '';
 
-      // Pre-stream JSON errors (validation / config).
       if (!response.ok || !contentType.includes('ndjson')) {
         const body: unknown = await response.json().catch(() => null);
         const apiError =
@@ -102,6 +123,9 @@ export function AgentPanel() {
           setAnswer(event.answer);
           setToolCalls(event.toolCalls);
           setIterations(event.iterations);
+          setSavedFacts(event.savedFacts ?? []);
+          setSessionId(event.sessionId);
+          sessionStorage.setItem(SESSION_STORAGE_KEY, event.sessionId);
         } else if (event.type === 'error') {
           streamError = event.message;
           setError(event.message);
@@ -152,6 +176,15 @@ export function AgentPanel() {
     }
   }
 
+  function resetSession(): void {
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    setSessionId(null);
+    setSavedFacts([]);
+    setStatusLog([]);
+    setAnswer(null);
+    setToolCalls([]);
+  }
+
   return (
     <div className="flex flex-col gap-8">
       <form
@@ -159,6 +192,22 @@ export function AgentPanel() {
         className="flex w-full max-w-2xl flex-col gap-4"
         aria-label="Research agent"
       >
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground/50">
+          <span>
+            Session:{' '}
+            <code className="font-mono">
+              {sessionId ?? 'new (created on first ask)'}
+            </code>
+          </span>
+          <button
+            type="button"
+            onClick={resetSession}
+            className="underline hover:text-foreground"
+          >
+            New session
+          </button>
+        </div>
+
         <label htmlFor="agent-message" className="text-sm font-medium">
           Question
         </label>
@@ -220,6 +269,12 @@ export function AgentPanel() {
           <p className="whitespace-pre-wrap text-base leading-7 text-foreground/80">
             {answer}
           </p>
+          {savedFacts.length > 0 ? (
+            <p className="text-xs text-foreground/50">
+              Saved facts:{' '}
+              {savedFacts.map((f) => `${f.key}=${f.value}`).join('; ')}
+            </p>
+          ) : null}
         </section>
       ) : null}
 

@@ -122,7 +122,6 @@ export const webSearchTool: Tool<SearchWebArgs> = {
       },
     },
     required: ['query'],
-    additionalProperties: false,
   },
   inputSchema: searchWebArgsSchema,
   execute: executeSearchWeb,

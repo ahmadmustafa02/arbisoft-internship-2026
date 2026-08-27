@@ -16,8 +16,7 @@ function encodeNdjsonLine(value: unknown): Uint8Array {
 /**
  * POST /api/agent
  * Streams NDJSON events while the research loop runs
- * (thinking → tool_call → tool_result → final_answer | error).
- * Invalid bodies still return normal JSON 400 before the stream starts.
+ * (thinking → tool_call → tool_log → tool_result → final_answer | error).
  */
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -46,7 +45,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const userMessage = parsed.data.message;
+  const { message: userMessage, sessionId } = parsed.data;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -55,16 +54,22 @@ export async function POST(request: Request): Promise<Response> {
       };
 
       try {
-        await runAgentLoop(userMessage, (event) => {
-          send(event);
+        await runAgentLoop({
+          userMessage,
+          sessionId,
+          onEvent: (event) => {
+            send(event);
+          },
         });
       } catch (error) {
-        const message =
-          error instanceof AgentLoopError || error instanceof AgentConfigError
-            ? 'Agent request failed.'
-            : 'Agent request failed.';
         console.error(error);
-        send({ type: 'error', message });
+        send({
+          type: 'error',
+          message:
+            error instanceof AgentLoopError || error instanceof AgentConfigError
+              ? 'Agent request failed.'
+              : 'Agent request failed.',
+        });
       } finally {
         controller.close();
       }

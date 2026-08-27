@@ -3,7 +3,14 @@ import type {
   ChatCompletionTool,
 } from 'openai/resources/chat/completions';
 
+import { runWithToolHooks } from '@/lib/agent/hooks';
 import { getGroqClient, getGroqModel } from '@/lib/agent/llm';
+import {
+  extractAndPersistFacts,
+  formatFactsForSystemPrompt,
+  loadSessionFacts,
+  resolveSessionId,
+} from '@/lib/agent/memory';
 import { getTool, listTools } from '@/lib/agent/tools';
 import {
   AgentLoopError,
@@ -17,14 +24,16 @@ export const MAX_AGENT_ITERATIONS = 6;
 
 const RESULT_SUMMARY_MAX = 220;
 
-const SYSTEM_PROMPT = `You are a careful research assistant with access to a web search tool.
+const BASE_SYSTEM_PROMPT = `You are a careful research assistant with access to a web search tool.
 
 Rules:
 - Use search_web when you need current or verifiable facts.
 - For multi-hop questions, search step by step: use earlier results to form the next query.
 - Do not invent URLs or citations.
 - When you have enough evidence, answer clearly in plain language without calling more tools.
-- Keep answers concise but complete.`;
+- Keep answers concise but complete.
+- If the user asks you to remember something, acknowledge it; durable facts are stored after your reply.
+- Prefer recalling Known facts from prior turns when the user asks about them.`;
 
 function toChatTools(): ChatCompletionTool[] {
   return listTools().map((tool) => ({
@@ -93,15 +102,20 @@ async function executeRegisteredTool(
   }
 }
 
+export interface RunAgentLoopOptions {
+  userMessage: string;
+  sessionId?: string;
+  onEvent?: AgentEventHandler;
+}
+
 /**
- * Think → act → observe loop with optional progressive events.
- * Stops when the model returns a final text answer (no tool_calls),
- * or when MAX_AGENT_ITERATIONS is reached.
+ * Think → act → observe loop with session memory + tool hooks.
  */
 export async function runAgentLoop(
-  userMessage: string,
-  onEvent?: AgentEventHandler,
+  options: RunAgentLoopOptions,
 ): Promise<AgentResponse> {
+  const { userMessage, onEvent } = options;
+
   const emit = async (
     event: Parameters<NonNullable<AgentEventHandler>>[0],
   ): Promise<void> => {
@@ -110,12 +124,19 @@ export async function runAgentLoop(
     }
   };
 
+  const sessionId = await resolveSessionId(options.sessionId);
+  const priorFacts = await loadSessionFacts(sessionId);
+  const memoryBlock = formatFactsForSystemPrompt(priorFacts);
+  const systemContent = memoryBlock
+    ? `${BASE_SYSTEM_PROMPT}\n\n${memoryBlock}`
+    : BASE_SYSTEM_PROMPT;
+
   const client = getGroqClient();
   const tools = toChatTools();
   const toolCalls: ToolCallRecord[] = [];
 
   const messages: ChatCompletionMessageParam[] = [
-    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'system', content: systemContent },
     { role: 'user', content: userMessage },
   ];
 
@@ -150,16 +171,31 @@ export async function runAgentLoop(
         throw new AgentLoopError('Model returned an empty final answer.');
       }
 
+      let savedFacts: { key: string; value: string }[] = [];
+      try {
+        savedFacts = await extractAndPersistFacts({
+          sessionId,
+          userMessage,
+          answer,
+        });
+      } catch (error) {
+        console.error('Fact persistence failed:', error);
+      }
+
       const response: AgentResponse = {
         answer,
         toolCalls,
         iterations: iteration,
+        sessionId,
+        savedFacts,
       };
       await emit({
         type: 'final_answer',
         answer: response.answer,
         toolCalls: response.toolCalls,
         iterations: response.iterations,
+        sessionId,
+        savedFacts,
       });
       return response;
     }
@@ -190,10 +226,30 @@ export async function runAgentLoop(
         args: parsedArgs,
       });
 
-      const execution = await executeRegisteredTool(
-        call.function.name,
-        call.function.arguments,
-      );
+      const { value: execution, log } = await runWithToolHooks({
+        sessionId,
+        name: call.function.name,
+        args: parsedArgs,
+        run: () =>
+          executeRegisteredTool(call.function.name, call.function.arguments),
+        summarize: (result) => {
+          if (result.ok) {
+            return { summary: summarizeToolResult(result.result) };
+          }
+          return {
+            summary: summarizeToolResult({ error: result.error }),
+            error: result.error,
+          };
+        },
+      });
+
+      await emit({
+        type: 'tool_log',
+        toolName: call.function.name,
+        durationMs: log.durationMs,
+        timestamp: log.startedAt.toISOString(),
+        error: log.error,
+      });
 
       if (execution.ok) {
         toolCalls.push({

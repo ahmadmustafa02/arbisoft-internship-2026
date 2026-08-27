@@ -17,9 +17,9 @@ export default function AgentPage() {
           Research agent
         </h1>
         <p className="max-w-2xl text-base leading-7 text-foreground/70">
-          Core loop with live NDJSON streaming — watch Thinking → Searching →
-          results as the agent works. Memory, hooks, and file plugins still land
-          next.
+          Streaming research agent with session memory (facts survive across
+          requests) and tool-call hooks logged to the Progress panel. File-read
+          plugin comes next.
         </p>
         <AgentPanel />
       </div>

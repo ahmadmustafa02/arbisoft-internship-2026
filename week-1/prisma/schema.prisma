@@ -70,3 +70,38 @@ model Interview {
   @@index([applicationId])
 }
 
+/** Agent conversation scope — facts and tool logs persist across requests. */
+model Session {
+  id        String        @id @default(cuid())
+  createdAt DateTime      @default(now())
+  facts     Fact[]
+  toolLogs  ToolCallLog[]
+}
+
+model Fact {
+  id        String   @id @default(cuid())
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  key       String
+  value     String
+  createdAt DateTime @default(now())
+
+  @@unique([sessionId, key])
+  @@index([sessionId])
+}
+
+model ToolCallLog {
+  id            String   @id @default(cuid())
+  sessionId     String?
+  session       Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  toolName      String
+  argsJson      String
+  resultSummary String?
+  error         String?
+  durationMs    Int
+  createdAt     DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([createdAt])
+}
+
