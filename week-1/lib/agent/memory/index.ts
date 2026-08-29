@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
 import { getGroqClient, getGroqModel } from '@/lib/agent/llm';
+import {
+  embedText,
+  factToEmbedText,
+} from '@/lib/agent/memory/embeddings';
 import { prisma } from '@/lib/prisma';
 
 export {
@@ -12,6 +16,16 @@ export type {
   RelevanceFallback,
   SelectRelevantFactsOptions,
 } from '@/lib/agent/memory/selectRelevantFacts';
+export {
+  cosineSimilarity,
+  embedText,
+  factToEmbedText,
+} from '@/lib/agent/memory/embeddings';
+export {
+  rankFactsBySimilarity,
+  retrieveRelevantFacts,
+  VECTOR_TOP_K,
+} from '@/lib/agent/memory/vectorSearch';
 
 export interface MemoryFact {
   key: string;
@@ -165,6 +179,25 @@ If nothing durable, return {"facts":[]}.`,
         value: fact.value,
       },
     });
+
+    try {
+      const embedding = await embedText(factToEmbedText(fact.key, fact.value));
+      await prisma.fact.update({
+        where: {
+          sessionId_key: {
+            sessionId: options.sessionId,
+            key: fact.key,
+          },
+        },
+        data: { embedding },
+      });
+    } catch (error) {
+      console.error(
+        `Failed to embed fact "${fact.key}" (stored without vector):`,
+        error,
+      );
+    }
+
     persisted.push({ key: fact.key, value: fact.value });
   }
 

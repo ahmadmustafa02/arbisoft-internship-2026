@@ -2,6 +2,12 @@ import { z } from 'zod';
 
 import { getGroqClient, getGroqModel } from '@/lib/agent/llm';
 
+/**
+ * LLM-based relevance filter (Week 4 interim approach).
+ * Kept as a documented fallback when embedding/vector retrieval fails —
+ * see retrieveRelevantFacts in vectorSearch.ts. Prefer vector search in the loop.
+ */
+
 /** Local shape so this module does not import the memory barrel (avoids cycles). */
 export interface SelectableFact {
   key: string;

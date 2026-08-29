@@ -1356,6 +1356,74 @@ relevant to only one, show only that fact gets injected.
 
 ---
 
+### Day 5 - 28 Aug, 2026
+
+- taking off today
+
+
+### Day 6 - 29 Aug, 2026
+
+
+#### Prompt 6: Vector memory (embeddings + cosine top-k)
+
+**Prompt used:**
+Context: Continuing the Week 4 agent. Memory currently uses key-value facts (Prisma 
+Fact table) with an LLM-based relevance filter above 5 facts. Replacing this with 
+proper vector memory (embeddings + similarity search) — the actual approach the 
+Week 4 topics list names (ChromaDB), and the scalable long-term solution the LLM 
+filter was standing in for.
+
+Task, step by step:
+
+1. Set up an embedding pipeline:
+   - Use a real embedding model (e.g., via the Groq/OpenAI-compatible API if 
+     available, or a dedicated embeddings API — your call, explain the choice).
+   - lib/agent/memory/embeddings.ts — a function to generate an embedding vector 
+     for a given text.
+
+2. Set up ChromaDB (or explain if a lighter alternative makes more sense for a 
+   local Next.js app — e.g., a simple in-process vector store if ChromaDB adds too 
+   much infra for this exercise, and justify whichever you pick).
+
+3. Replace the current fact storage/retrieval:
+   - When a fact is extracted and saved, also generate and store its embedding.
+   - When building the system prompt for a new request, embed the current user 
+     message, then retrieve the top-k most similar stored facts by vector 
+     similarity (e.g., top 3-5) instead of the LLM-based relevance filter.
+   - Keep the existing Fact table for the raw key/value/text; add the vector 
+     storage alongside it (or explain if you're moving facts fully into the vector 
+     store).
+
+4. Keep the LLM-based relevance filter as a documented fallback/comparison — don't 
+   delete it, since it's useful to demonstrate you understand both approaches and 
+   their tradeoff (cost/latency vs. proper semantic retrieval).
+
+5. Update or add tests covering: embedding generation, and retrieval returning the 
+   correct top-k relevant facts for a query, not just fetching everything.
+
+Show me the plan before writing code, specifically: which embedding approach and 
+vector store you're using and why, how similarity search actually works 
+(cosine similarity or whatever metric), and how this differs in practice from the 
+LLM-filter approach from yesterday. After implementing, run lint and build, then 
+demonstrate: a session with several distinct facts, ask a question relevant to only 
+one, and show that vector similarity search correctly retrieves just that fact — 
+same demo as yesterday, but now backed by real embeddings instead of an LLM call.
+
+**What it generated:**
+- Fact.embedding Json? + migration
+- lib/agent/memory/embeddings.ts (OpenAI text-embedding-3-small + MiniLM fallback)
+- lib/agent/memory/vectorSearch.ts (cosine top-k + relative score trim)
+- loop uses retrieveRelevantFacts; selectRelevantFacts kept as embed-fail fallback
+- Unit tests for cosine ranking / pickTopRelevantFacts
+
+**Review notes:**
+- Groq nomic-embed unavailable on this account → OpenAI embeddings (verified)
+- Skipped Chroma server: SQLite-backed O(n) cosine is right-sized for session facts
+- Demo: 6 facts, "What color do I like?" → only favorite_color=teal
+- Fallback chain verified: forced embed fail → LLM filter → still returns (not crash)
+- Cosine = how aligned two vectors are (dot / lengths); nearer meaning → higher score
+
+---
 
 
 

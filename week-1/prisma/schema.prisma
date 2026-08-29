@@ -84,6 +84,8 @@ model Fact {
   session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   key       String
   value     String
+  /** Embedding vector (float[]) for cosine retrieval; null until embed succeeds. */
+  embedding Json?
   createdAt DateTime @default(now())
 
   @@unique([sessionId, key])

@@ -10,7 +10,7 @@ import {
   formatFactsForSystemPrompt,
   loadSessionFacts,
   resolveSessionId,
-  selectRelevantFacts,
+  retrieveRelevantFacts,
 } from '@/lib/agent/memory';
 import { getTool, listTools } from '@/lib/agent/tools';
 import { listUploadsForSession } from '@/lib/agent/uploads';
@@ -148,14 +148,16 @@ export async function runAgentLoop(
   };
 
   const sessionId = await resolveSessionId(options.sessionId);
+  // Vector similarity (embeddings + cosine top-k). selectRelevantFacts remains
+  // as an internal fallback when embedding fails — see vectorSearch.ts.
   const priorFacts = await loadSessionFacts(sessionId);
-  const relevantFacts = await selectRelevantFacts({
-    facts: priorFacts,
+  const relevantFacts = await retrieveRelevantFacts({
+    sessionId,
     userMessage,
   });
   if (priorFacts.length > relevantFacts.length) {
     console.info(
-      `[memory] injected ${relevantFacts.length}/${priorFacts.length} relevant facts`,
+      `[memory] vector retrieved ${relevantFacts.length}/${priorFacts.length} facts`,
     );
   }
   const memoryBlock = formatFactsForSystemPrompt(relevantFacts);
