@@ -10,6 +10,7 @@ import {
   APPLICATIONS_RESOURCE_URI,
   GET_APPLICATION_TOOL,
 } from '../mcp/constants.js';
+import { tracedToolCall } from '../tracing/trace.js';
 
 const week5Root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -104,37 +105,52 @@ export async function runApplicationsWorker(
   rawArgs: ApplicationsWorkerArgs,
 ): Promise<ApplicationsWorkerResult> {
   const args = applicationsWorkerArgsSchema.parse(rawArgs);
-  console.error(
-    `[applications_worker] list=${Boolean(args.list)} id=${args.applicationId ?? '-'}`,
-  );
 
   return withMcpClient(async (client) => {
     const out: ApplicationsWorkerResult = { worker: 'applications_worker' };
 
     if (args.list) {
-      const read = await client.readResource({
-        uri: APPLICATIONS_RESOURCE_URI,
+      const apps = await tracedToolCall({
+        agent: 'applications_worker',
+        tool: 'mcp_read_resource',
+        args: { uri: APPLICATIONS_RESOURCE_URI },
+        execute: async () => {
+          const read = await client.readResource({
+            uri: APPLICATIONS_RESOURCE_URI,
+          });
+          const textBlock = read.contents.find(
+            (c): c is { uri: string; text: string } =>
+              'text' in c && typeof c.text === 'string',
+          );
+          if (!textBlock) {
+            throw new Error('applications_worker: resource had no text');
+          }
+          const parsed = JSON.parse(textBlock.text) as {
+            applications: ApplicationSummary[];
+          };
+          return parsed.applications;
+        },
+        summarizeResult: (listed) => `${listed.length} applications`,
       });
-      const textBlock = read.contents.find(
-        (c): c is { uri: string; text: string } =>
-          'text' in c && typeof c.text === 'string',
-      );
-      if (!textBlock) {
-        throw new Error('applications_worker: resource had no text');
-      }
-      const parsed = JSON.parse(textBlock.text) as {
-        applications: ApplicationSummary[];
-      };
-      out.listed = parsed.applications;
+      out.listed = apps;
     }
 
     if (args.applicationId) {
-      const toolResult = await client.callTool({
-        name: GET_APPLICATION_TOOL,
-        arguments: { id: args.applicationId },
+      const application = await tracedToolCall({
+        agent: 'applications_worker',
+        tool: GET_APPLICATION_TOOL,
+        args: { id: args.applicationId },
+        execute: async () => {
+          const toolResult = await client.callTool({
+            name: GET_APPLICATION_TOOL,
+            arguments: { id: args.applicationId },
+          });
+          const text = textFromToolResult(toolResult);
+          return JSON.parse(text) as ApplicationSummary;
+        },
+        summarizeResult: (app) => `${app.role} @ ${app.company.name}`,
       });
-      const text = textFromToolResult(toolResult);
-      out.application = JSON.parse(text) as ApplicationSummary;
+      out.application = application;
     }
 
     return out;

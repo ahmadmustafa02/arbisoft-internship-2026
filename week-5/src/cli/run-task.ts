@@ -30,6 +30,12 @@ async function main(): Promise<void> {
   console.log(JSON.stringify(result.workerResults, null, 2));
   console.log('\n=== ANSWER ===');
   console.log(result.answer);
+  if (result.trace) {
+    console.log('\n=== TRACE ===');
+    console.log(`runId=${result.trace.runId}`);
+    console.log(`file=${result.trace.path ?? '(in-memory only)'}`);
+    console.log(JSON.stringify(result.trace.events, null, 2));
+  }
 }
 
 main().catch((error: unknown) => {

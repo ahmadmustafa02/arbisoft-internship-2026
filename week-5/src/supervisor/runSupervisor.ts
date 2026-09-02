@@ -1,4 +1,8 @@
-import { groqJsonCompletion } from '../llm/groq.js';
+import {
+  getActiveTrace,
+  withTraceRun,
+} from '../tracing/trace.js';
+import type { TraceEvent } from '../tracing/trace.js';
 import { runApplicationsWorker } from '../workers/applicationsWorker.js';
 import { runSearchWorker } from '../workers/searchWorker.js';
 import {
@@ -6,6 +10,7 @@ import {
   type SupervisorPlan,
   type SupervisorRunResult,
 } from './types.js';
+import { groqJsonCompletion } from '../llm/groq.js';
 
 const PLAN_SYSTEM = `You are a supervisor agent that routes tasks to specialist workers.
 Available workers:
@@ -55,13 +60,24 @@ async function planTask(task: string): Promise<SupervisorPlan> {
 }
 
 async function executePlan(plan: SupervisorPlan): Promise<unknown[]> {
+  const trace = getActiveTrace();
   const jobs: Array<Promise<unknown>> = [];
 
   if (plan.workers.includes('search_worker') && plan.searchQuery) {
+    trace?.record({
+      agent: 'supervisor',
+      type: 'supervisor_delegate',
+      summary: `delegate search_worker query=${plan.searchQuery}`,
+    });
     jobs.push(runSearchWorker(plan.searchQuery));
   }
 
   if (plan.workers.includes('applications_worker')) {
+    trace?.record({
+      agent: 'supervisor',
+      type: 'supervisor_delegate',
+      summary: `delegate applications_worker list=${Boolean(plan.listApplications)} id=${plan.applicationId ?? '-'}`,
+    });
     jobs.push(
       runApplicationsWorker({
         list: plan.listApplications === true,
@@ -84,7 +100,6 @@ async function synthesizeAnswer(
     temperature: 0.2,
   });
 
-  // Model may return plain text or {"answer":"..."}; accept both.
   try {
     const parsed: unknown = JSON.parse(raw);
     if (
@@ -104,6 +119,7 @@ async function synthesizeAnswer(
 /**
  * Supervisor: plan → delegate to workers → synthesize.
  * Decision rule: Groq returns a validated JSON plan naming which workers to invoke.
+ * Tracing wraps the whole graph via withTraceRun + tracedToolCall in workers.
  */
 export async function runSupervisor(task: string): Promise<SupervisorRunResult> {
   const trimmed = task.trim();
@@ -111,15 +127,32 @@ export async function runSupervisor(task: string): Promise<SupervisorRunResult> 
     throw new Error('task must not be empty');
   }
 
-  console.error(`[supervisor] planning for: ${trimmed.slice(0, 120)}`);
-  const plan = await planTask(trimmed);
-  console.error(
-    `[supervisor] plan workers=${plan.workers.join(',')} rationale=${plan.rationale}`,
-  );
+  const { result, trace } = await withTraceRun(trimmed, async (active) => {
+    const plan = await planTask(trimmed);
+    active.record({
+      agent: 'supervisor',
+      type: 'supervisor_plan',
+      summary: `workers=${plan.workers.join(',')}`,
+      detail: plan,
+    });
 
-  const workerResults = await executePlan(plan);
-  console.error(`[supervisor] workers finished count=${workerResults.length}`);
+    const workerResults = await executePlan(plan);
+    const answer = await synthesizeAnswer(trimmed, plan, workerResults);
+    active.record({
+      agent: 'supervisor',
+      type: 'supervisor_answer',
+      summary: answer.slice(0, 160),
+    });
 
-  const answer = await synthesizeAnswer(trimmed, plan, workerResults);
-  return { task: trimmed, plan, workerResults, answer };
+    return { task: trimmed, plan, workerResults, answer };
+  });
+
+  return {
+    ...result,
+    trace: {
+      runId: trace.runId,
+      path: trace.path,
+      events: trace.events as TraceEvent[],
+    },
+  };
 }

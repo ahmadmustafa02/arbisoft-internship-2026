@@ -48,4 +48,10 @@ export type SupervisorRunResult = {
   plan: SupervisorPlan;
   workerResults: unknown[];
   answer: string;
+  trace?: {
+    runId: string;
+    path: string | null;
+    events: unknown[];
+  };
 };
+

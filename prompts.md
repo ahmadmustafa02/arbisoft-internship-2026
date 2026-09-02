@@ -1524,6 +1524,39 @@ workers run; results are passed back for a final synthesis call.
 
 ---
 
+#### Prompt 3: Tracing across the agent graph
+
+**Prompt used:**
+Context: Continuing Week 5. MCP + supervisor/`search_worker`/`applications_worker`
+exist. This session adds a proper tracing layer across the whole agent graph.
+Proposal remains out of scope.
+
+Requirements: same TypeScript quality bar.
+
+Task:
+1. Trace every hop: supervisor decisions/delegations and each worker’s tool calls
+   (MCP + search), with timestamps and which agent made the call.
+2. Same spirit as Week 4 tool hooks, extended with `agent` identity.
+3. Make traces inspectable (structured logs and/or NDJSON/JSON under week-5/).
+
+Show the plan before coding — how traces wrap supervisor + workers without
+copy-pasting logging into every tool. After implementing: lint/build, re-run a
+both-workers task, and show the full trace. Log in prompts.md.
+
+**What it generated:**
+- `src/tracing/trace.ts` — `TraceRun`, `withTraceRun`, `tracedToolCall` via AsyncLocalStorage
+- Workers wrap Tavily/MCP calls with `tracedToolCall` (agent + tool + duration)
+- Supervisor records plan/delegate/answer; CLI prints `=== TRACE ===` + writes
+  `week-5/traces/run_*.ndjson` (gitignored)
+
+**Review notes:**
+- Demo (both workers): full trace showed supervisor_plan → delegate both →
+  `tavily_search` + `mcp_read_resource` with durations → supervisor_answer → run_end
+- No per-tool copy-paste: ALS + one wrapper, same idea as Week 4 hooks
+- `npm run typecheck` + `npm run lint` clean
+
+---
+
 
 
 

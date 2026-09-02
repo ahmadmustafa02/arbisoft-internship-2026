@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { tracedToolCall } from '../tracing/trace.js';
+
 const TAVILY_ENDPOINT = 'https://api.tavily.com/search';
 const MAX_RESULTS = 5;
 const MAX_CONTENT_CHARS = 400;
@@ -37,16 +39,8 @@ function truncate(text: string, max: number): string {
   return `${text.slice(0, max - 1)}…`;
 }
 
-/**
- * search_worker — live web search via Tavily (same approach as Week 4).
- */
-export async function runSearchWorker(
-  rawQuery: string,
-): Promise<SearchWorkerResult> {
-  const query = searchQuerySchema.parse(rawQuery);
+async function tavilySearch(query: string): Promise<SearchHit[]> {
   const apiKey = requireTavilyApiKey();
-
-  console.error(`[search_worker] searching: ${query}`);
 
   let response: Response;
   try {
@@ -85,7 +79,7 @@ export async function runSearchWorker(
     throw new Error('search_worker returned invalid JSON');
   }
 
-  const results: SearchHit[] = (data.results ?? [])
+  return (data.results ?? [])
     .slice(0, MAX_RESULTS)
     .map((hit) => ({
       title: truncate(hit.title?.trim() || 'Untitled', 120),
@@ -93,6 +87,23 @@ export async function runSearchWorker(
       content: truncate(hit.content?.trim() || '', MAX_CONTENT_CHARS),
     }))
     .filter((hit) => hit.url.length > 0);
+}
+
+/**
+ * search_worker — live web search via Tavily (same approach as Week 4).
+ */
+export async function runSearchWorker(
+  rawQuery: string,
+): Promise<SearchWorkerResult> {
+  const query = searchQuerySchema.parse(rawQuery);
+
+  const results = await tracedToolCall({
+    agent: 'search_worker',
+    tool: 'tavily_search',
+    args: { query },
+    execute: () => tavilySearch(query),
+    summarizeResult: (hits) => `${hits.length} hits`,
+  });
 
   return { worker: 'search_worker', query, results };
 }

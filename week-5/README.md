@@ -15,10 +15,12 @@ DATABASE_URL="file:../week-1/prisma/dev.db"
 ```bash
 npm run db:generate
 npm run demo:mcp          # list resource + call get_application
-npm run task -- "..."     # supervisor + workers
+npm run task -- "..."     # supervisor + workers (+ TRACE section)
 npm run typecheck
 npm run lint
 ```
+
+Traces are written to `traces/run_*.ndjson` (gitignored).
 
 ## Cursor MCP config
 
