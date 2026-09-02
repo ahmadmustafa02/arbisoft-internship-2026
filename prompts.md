@@ -1425,6 +1425,62 @@ same demo as yesterday, but now backed by real embeddings instead of an LLM call
 
 ---
 
+## Week 5 — MCP, Multi-Agent Orchestration & Tracing
+
+## Day 1, 2 - 31st august, 1 Sep, 2026
+learned the concepts of week-5 
+
+
+
+### Day 3 - 2 Sep, 2026
+
+#### Prompt 1: MCP server (applications resource + get_application tool)
+
+**Prompt used:**
+Context: Starting Week 5 first half. We already have a Week 1–4 Next.js app with
+Prisma/SQLite Job Applications. This session is MCP only — multi-agent and tracing
+come in later prompts. Project proposal is out of scope.
+
+Requirements: industry-standard TypeScript, no `any`, Zod validation, env-based
+config, solid error handling. Code should look production-ready.
+
+Location: new `week-5/` package. Do NOT create a separate database. Point
+`DATABASE_URL` at Week 1’s SQLite, e.g. `file:../week-1/prisma/dev.db` (or absolute
+path to `week-1/prisma/dev.db`), so MCP reads the same Applications data.
+
+Task:
+1. MCP server using the official MCP TypeScript SDK over **stdio** (Cursor-standard):
+   - One resource: list job applications (read-only)
+   - One tool: get a single application by id (Zod-validated id)
+2. Connect Cursor as the MCP client; confirm connection works (list resource, call tool).
+3. Also add a small Node script client under `week-5/` that lists the resource and
+   calls the tool once (for demos / prompts.md).
+
+Show the plan before coding — especially how stdio MCP differs from Week 4 in-process
+tools, and how DATABASE_URL is wired. After implementing: lint/build (as applicable),
+demo the Node client successfully, and note how to enable the server in Cursor.
+Log this prompt under Week 5 in root prompts.md.
+
+**What it generated:**
+- `week-5/` package with `@modelcontextprotocol/server` + `client` (SDK v2)
+- Prisma client pointed at Week 1 DB via `DATABASE_URL=file:../week-1/prisma/dev.db`
+  (resolved to absolute `file:C:/Arbisoft/week-1/prisma/dev.db` at runtime)
+- Resource `applications://job-applications` (list apps JSON)
+- Tool `get_application` `{ id }` with Zod validation
+- Node demo: `npm run demo:mcp`
+- Cursor config: `.cursor/mcp.json` + `week-5/README.md`
+
+**Review notes / corrections:**
+- MCP stdio ≠ Week 4 in-process tools: Cursor/client spawns a child process and speaks
+  JSON-RPC on stdin/stdout; handlers must not `console.log` (corrupts the protocol).
+- **Correction:** first draft imported resource URI from `server.ts`, which also called
+  `serveStdio` on load — that would start a second stdio server inside the demo client.
+  Split identifiers into `src/mcp/constants.ts` so clients can import safely.
+- Demo verified: 7 applications listed; `get_application` returned Frontend Developer
+  Intern @ Placentek. `npm run typecheck` + `npm run lint` clean.
+
+---
+
 
 
 

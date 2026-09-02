@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "arbisoft-applications": {
+      "command": "npx",
+      "args": ["tsx", "src/mcp/server.ts"],
+      "cwd": "C:/Arbisoft/week-5",
+      "env": {
+        "DATABASE_URL": "file:../week-1/prisma/dev.db"
+      }
+    }
+  }
+}
