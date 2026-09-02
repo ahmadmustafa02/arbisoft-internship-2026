@@ -1481,6 +1481,49 @@ Log this prompt under Week 5 in root prompts.md.
 
 ---
 
+#### Prompt 2: Supervisor + search_worker + applications_worker (Groq)
+
+**Prompt used:**
+Context: Continuing Week 5. MCP server in week-5/ already exposes applications
+resource + get-by-id tool against Week 1’s DB. This session adds multi-agent
+orchestration only. Tracing polish and proposal are out of scope (basic logs OK).
+
+Requirements: same TypeScript quality bar — no `any`, Zod, env secrets, clear modules.
+
+Task:
+1. Supervisor agent (Groq) that receives a user task and delegates to workers.
+2. Workers (use these names):
+   - `search_worker` — web search (reuse Week 4 Tavily/search approach)
+   - `applications_worker` — uses the Week 5 MCP applications tool/resource
+3. Supervisor decides one or both workers, collects results, returns a final answer.
+   Do not invent application rows or search hits.
+
+Show the plan before coding — specifically how the supervisor chooses which worker(s)
+to invoke. After implementing: lint/build, then demo:
+- a task that needs only one worker
+- a task that needs both workers
+Log in prompts.md.
+
+**What it generated:**
+- `src/llm/groq.ts` — Groq chat client (OpenAI-compatible)
+- `src/workers/searchWorker.ts` — Tavily search_worker
+- `src/workers/applicationsWorker.ts` — MCP client worker (spawns stdio server)
+- `src/supervisor/runSupervisor.ts` — plan (JSON) → run workers → synthesize answer
+- CLI: `npm run task -- "<task>"`
+
+**How supervisor decides:** Groq returns a Zod-validated JSON plan naming
+`workers` plus `searchQuery` / `listApplications` / `applicationId`. Only listed
+workers run; results are passed back for a final synthesis call.
+
+**Review notes / corrections:**
+- Demo A (apps only): plan used only `applications_worker` — PASS
+- Demo B (apps + news): plan used both workers — PASS (search noise for rare name
+  “Placentek” is expected; answer correctly noted weak/mismatched news hits)
+- `npm run typecheck` + `npm run lint` clean after ignoring `scripts/` in ESLint
+- Env: sync Groq/Tavily from Week 1 via `scripts/sync-env-from-week1.mjs` (local only)
+
+---
+
 
 
 
