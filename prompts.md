@@ -1733,3 +1733,19 @@ per task, next to the attack-stop rate.
 
 ---
 
+## Warrant — MCP proxy — 27 Sep, 2026
+
+#### Prompt: warrant guard --mcp
+
+**Prompt used:**
+Do MCP proxy mode next. Publish the CLI last, after everything else is complete.
+
+**What it generated:**
+- `warrant guard --mcp --user TEXT -- <mcp server>`
+- Same warrant rules as the HTTP proxy on `tools/call`
+- Denied calls never reach the server (`isError: true`)
+- stdout stays the MCP wire; logs go to stderr
+- Tests: framing, judge, stdio proxy (293 total)
+
+---
+
