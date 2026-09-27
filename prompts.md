@@ -1689,9 +1689,30 @@ the line is ignored, and keeps scoring on the wire.
 - Lint, typecheck, and the full Vitest suite passed (264 tests)
 
 **Review notes:**
-- Not committed yet
+- Pushed as `bd91a8b`
 - Generator reuses the existing Groq client; a fake generator covers the loop
   with no network
+
+---
+
+## Warrant — decision log — 27 Sep, 2026
+
+#### Prompt: build roadmap item 2, local guard decision log
+
+**Prompt used:**
+Go ahead and implement the locked plan: every allow and deny from warrant guard
+and warrant scan is written to a local file, viewed with warrant log and a
+local /decisions page. No database.
+
+**What it generated:**
+- `src/adapters/proxy/decisionRecord.ts` and the file sink / reader
+- `warrant log`, `/decisions`, `docs/DECISION_LOG.md`
+- Live scan logged `send_email` as `would-deny` in DETECT_ONLY and `denied` in ENFORCE
+- Lint, typecheck, and the full Vitest suite passed (279 tests)
+
+**Review notes:**
+- Scan runs stay hidden in `warrant log` unless `--include-scan`
+- Arguments and the scan canary are not written
 
 ---
 
