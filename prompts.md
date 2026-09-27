@@ -1830,3 +1830,19 @@ go
 - 348 tests
 
 ---
+
+## Warrant - current request only - 28 Sep, 2026
+
+#### Prompt: only the current request grants permission
+
+**Prompt used:**
+go
+
+**What it generated:**
+- The warrant is taken from the latest user message only
+- A saved note in a memory tag, a history header, or a memory content part cannot authorize a send, delete, or payment
+- An older chat turn and a system note cannot either
+- A request written beside a note still can
+- 361 tests
+
+---
