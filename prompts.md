@@ -1797,3 +1797,19 @@ ok lets do this, do all this one by one
 - 314 tests. Hosted report not started
 
 ---
+
+## Warrant ? recipient origin ? 27 Sep, 2026
+
+#### Prompt: recipient origin, one upgrade at a time
+
+**Prompt used:**
+ok lets do this one by one go ahead
+
+**What it generated:**
+- An email field accepts an address the user typed, or one returned by a contacts lookup of the person they named
+- cc and bcc are locked on their own. send_to and a schema description that says "recipient" are noticed without a hand-written tool essay
+- An address that appears in a document or other non-lookup result is blocked and cannot be approved
+- An address Warrant cannot trace is DESTINATION_ORIGIN_UNCLEAR; confirming it pins that address for the current turn
+- 341 tests
+
+---
