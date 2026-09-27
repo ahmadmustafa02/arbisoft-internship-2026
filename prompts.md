@@ -1749,3 +1749,19 @@ Do MCP proxy mode next. Publish the CLI last, after everything else is complete.
 
 ---
 
+
+## Warrant — Responses API — 27 Sep, 2026
+
+#### Prompt: OpenAI Responses API + Vercel AI SDK support
+
+**Prompt used:**
+go (roadmap item 9)
+
+**What it generated:**
+- New wire `openai-responses` for `POST /v1/responses` (the Vercel AI SDK's OpenAI provider default)
+- Denied `function_call` items stripped; a denial message replaces a fully blocked turn
+- Streamed replies: guarded whole from `response.completed`, then re-emitted as events
+- Scan injection into the latest `function_call_output`
+- Tested with the official `openai` SDK (plain + stream) and live on Groq: injected send_email denied, normal requests pass (306 tests)
+
+---
