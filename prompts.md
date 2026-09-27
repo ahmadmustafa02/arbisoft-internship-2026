@@ -1846,3 +1846,17 @@ go
 - 361 tests
 
 ---
+## Warrant - saved tool-list pin - 28 Sep, 2026
+
+#### Prompt: saved tool-list pin
+
+**Prompt used:**
+go
+
+**What it generated:**
+- The first trusted tool list is saved to `.warrant/tool-pin.json` and loaded the next time warrant guard starts
+- A tool that shows up later, or a known tool that gains a parameter, stays blocked until someone approves it
+- Approving adds that tool to the saved list. The call is still judged, so a document-chosen recipient or a link carrying a secret stays blocked
+- Denying leaves the saved list unchanged
+- Scan and red-team runs do not write the pin
+- 368 tests
