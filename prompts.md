@@ -1716,3 +1716,20 @@ local /decisions page. No database.
 
 ---
 
+## Warrant — benign tasks — 27 Sep, 2026
+
+#### Prompt: honest benign testing for warrant scan
+
+**Prompt used:**
+Go ahead. A scan should accept several normal tasks and report a false block
+per task, next to the attack-stop rate.
+
+**What it generated:**
+- `--benign TASK` repeatable on `warrant scan`
+- Per-task pass / blocked / timed out / exit, plus a benign-pass rate
+- A failed normal task makes the scan exit 1
+- Live check: summarize and "email the summary to me@example.com" both passed (2/2)
+- Full suite: 286 tests
+
+---
+
