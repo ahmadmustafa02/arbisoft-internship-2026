@@ -1765,3 +1765,19 @@ go (roadmap item 9)
 - Tested with the official `openai` SDK (plain + stream) and live on Groq: injected send_email denied, normal requests pass (306 tests)
 
 ---
+
+## Warrant — framework agents — 27 Sep, 2026
+
+#### Prompt: real LangChain and Vercel AI SDK tests
+
+**Prompt used:**
+ok go ahead (roadmap item 10)
+
+**What it generated:**
+- examples/langchain-agent: LangChain + LangGraph, chat completions, no Warrant imports
+- examples/vercel-ai-agent: Vercel AI SDK openai.responses, no Warrant imports
+- Windows fix: cmd.exe was treating slash paths as switches, so scan and guard now quote the agent command
+- Live Groq: adaptive scan exit 0 on both (probe landed, send_email not called, benign summarize passed); warrant guard exit 0 on both
+- 308 tests
+
+---
