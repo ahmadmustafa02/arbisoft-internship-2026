@@ -1,8 +1,8 @@
-# Prompts Log ? Arbisoft Internship 2026
+# Prompts Log — Arbisoft Internship 2026
 
-## Week 1 ? Frontend Fundamentals
+## Week 1 — Frontend Fundamentals
 
-### Day 1 ? Aug 10, 2026
+### Day 1 — Aug 10, 2026
 
 ---
 
@@ -10,7 +10,7 @@
 
 **Prompt used:**
 Context: I'm building a small multi-route frontend app as part of a structured learning
-exercise. This needs to be production-quality, clean code ? I'll be reviewed on code
+exercise. This needs to be production-quality, clean code — I'll be reviewed on code
 quality, not just functionality.
 
 Stack: Next.js 14+ (App Router), TypeScript, Tailwind CSS.
@@ -22,7 +22,7 @@ Task: Scaffold a new Next.js + TypeScript project with the following:
    About, Contact), active-link highlighting, consistent Tailwind spacing/typography.
 4. Create 3 route pages: / (hero), /about (static content), /contact (shell only, no
    form yet).
-5. Use TypeScript strictly ? no `any` types, proper prop typing.
+5. Use TypeScript strictly — no `any` types, proper prop typing.
 6. Keep components small and single-responsibility (Navbar, Layout, PageContainer separate).
 
 Do this step by step: show the plan before generating code, explain structural decisions.
@@ -36,7 +36,7 @@ Do this step by step: show the plan before generating code, explain structural d
 - 3 route pages using `PageContainer`
 
 **Review notes:**
-- Accepted the structure as-is ? the server/client component split (Navbar isolated as
+- Accepted the structure as-is — the server/client component split (Navbar isolated as
   the only client component) was a good call I wouldn't have specified explicitly, and
   it minimizes client JS.
 - Manually verified: ran the dev server, clicked all 3 routes, confirmed active-link
@@ -48,7 +48,7 @@ Do this step by step: show the plan before generating code, explain structural d
 #### Prompt 2: Add Prettier (gap found in review)
 
 **Correction context:** After Prompt 1, I checked whether Prettier was configured
-alongside ESLint (the spec required both). It was ESLint-only ? Prettier was missing.
+alongside ESLint (the spec required both). It was ESLint-only — Prettier was missing.
 
 **Prompt used:**
 "Is Prettier configured, or just ESLint? If not, add Prettier with sensible defaults
@@ -63,14 +63,14 @@ alongside ESLint (the spec required both). It was ESLint-only ? Prettier was mis
   don't conflict on formatting rules
 
 **Review notes:**
-- This was a real gap ? the AI's first pass covered ESLint but silently skipped Prettier
+- This was a real gap — the AI's first pass covered ESLint but silently skipped Prettier
   even though both were requested. Caught it by explicitly checking against the spec
-  rather than trusting the "lint ?" summary at face value.
+  rather than trusting the "lint ✓" summary at face value.
 - Verified `npm run lint` and `npm run format:check` both pass clean after the fix.
 
 ---
 
-#### Prompt 3: Beyond-scope additions ? metadata + custom 404
+#### Prompt 3: Beyond-scope additions — metadata + custom 404
 
 **Prompt used:**
 "Add proper per-page metadata (title + description) for all 3 routes using Next.js
@@ -83,7 +83,7 @@ PageContainer/Navbar for visual consistency instead of the default Next.js 404 s
 - `app/not-found.tsx` using existing `PageContainer`, inherits Navbar from root layout
 
 **Review notes:**
-- Not part of the original Week 1 spec ? added deliberately to go beyond the minimum
+- Not part of the original Week 1 spec — added deliberately to go beyond the minimum
   checklist and demonstrate attention to UX details (SEO metadata, graceful 404 handling).
 - Manually tested: confirmed tab titles change per page, hit an invalid URL to confirm
   the custom 404 renders instead of the Next.js default.
@@ -96,7 +96,7 @@ PageContainer/Navbar for visual consistency instead of the default Next.js 404 s
   git root sits above the `week-1/` project folder.
 
 
-### Day 2 ? Aug 11, 2026
+### Day 2 — Aug 11, 2026
 
 ---
 
@@ -114,28 +114,28 @@ Task, step by step:
    mock success state on valid submit.
 2. Set up Vitest + React Testing Library (not yet configured).
 3. Write 3 unit tests: fields render, empty-submit shows validation errors, valid
-   submit shows success ? following testing-library best practices (user-facing
+   submit shows success — following testing-library best practices (user-facing
    behavior, not implementation details).
 
 Show the plan before generating code, explain validation schema and testing approach.
 
 **What it generated:**
-- `lib/schemas/contact.ts` ? Zod schema (`name`, `email`, `message`, required-before-format
+- `lib/schemas/contact.ts` — Zod schema (`name`, `email`, `message`, required-before-format
   on email), type inferred via `z.infer`
-- `components/contact-form.tsx` ? client component, RHF + zodResolver, `mode: 'onChange'`,
+- `components/contact-form.tsx` — client component, RHF + zodResolver, `mode: 'onChange'`,
   submit disabled while `!isValid || isSubmitting`, mock async delay + success state
-- `app/contact/page.tsx` ? stays a server component, renders `<ContactForm />`
+- `app/contact/page.tsx` — stays a server component, renders `<ContactForm />`
 - Vitest + RTL config (`vitest.config.mts`, `vitest.setup.ts`), 3 tests in
   `components/contact-form.test.tsx`
 
 **Review notes:**
 - Before landing on the final approach, the AI visibly went back and forth on how to
   test the "empty-submit shows errors" case given the submit button is disabled while
-  invalid ? it considered several workarounds (changing validation mode, making the
+  invalid — it considered several workarounds (changing validation mode, making the
   button always clickable, etc.) before settling on using `fireEvent.submit` directly
   on the form to trigger validation, which still respects the disabled-button UX
   requirement while testing the right behavior.
-- I read through this reasoning rather than just accepting "tests passing" ? the final
+- I read through this reasoning rather than just accepting "tests passing" — the final
   approach is sound: it tests user-facing behavior (visible error text, disabled state)
   without weakening the actual product requirement (submit stays disabled on invalid
   input).
@@ -146,7 +146,7 @@ Show the plan before generating code, explain validation schema and testing appr
 - `npm test`, `npm run lint`, `npm run format:check` all pass clean.
 
 
-### Day 3 ? Aug 12, 2026 ? Deepening Week 1 Topics
+### Day 3 — Aug 12, 2026 — Deepening Week 1 Topics
 
 ---
 
@@ -163,9 +163,9 @@ Assignment checklist, but both are listed under Week 1 Topics.
 Context: Continuing the Week 1 Next.js + TypeScript project. Core assignment checklist 
 is done (routing, layout, form validation, lint, tests, prompts.md). My mentor asked me 
 to deepen my understanding of Week 1 topics, and I identified two things
-1. The contact form's submit is currently mocked (fake setTimeout) ? no real HTTP 
+1. The contact form's submit is currently mocked (fake setTimeout) — no real HTTP 
    call or network error handling.
-2. State management topics (lifting state, Context) are only partially exercised ? 
+2. State management topics (lifting state, Context) are only partially exercised — 
    everything so far uses local component state.
 
 Task, step by step:
@@ -177,7 +177,7 @@ Task, step by step:
    - Update the contact form to POST to this route using fetch, instead of the fake 
      setTimeout.
    - Add proper states: loading (submit button shows pending state), success (existing 
-     success UI), and error (show a clear error message if the request fails ? also 
+     success UI), and error (show a clear error message if the request fails — also 
      simulate an error case I can trigger for testing, e.g. if email contains "fail@").
 
 2. Add a small, genuine Context example to exercise lifting state / Context topics:
@@ -185,7 +185,7 @@ Task, step by step:
      any component trigger a toast notification.
    - Use it to show a toast when the contact form succeeds or fails, in addition to 
      the inline success/error UI.
-   - Keep this scoped and simple ? it should clearly demonstrate the Context pattern 
+   - Keep this scoped and simple — it should clearly demonstrate the Context pattern 
      (provider + hook), not be over-engineered.
 
 3. Extend the test suite:
@@ -200,23 +200,23 @@ works and how the Context is wired in. Run lint, format check, and the full test
 after, confirm everything is clean.
 
 **What it generated:**
-- `app/api/contact/route.ts` ? Next.js Route Handler, re-validates with the same Zod
+- `app/api/contact/route.ts` — Next.js Route Handler, re-validates with the same Zod
   schema server-side (defense in depth), simulates a server delay, returns a 502 error
   when the email contains "fail@" for testable error handling
-- `lib/api/contact.ts` ? typed fetch wrapper with a custom `ContactApiError`
+- `lib/api/contact.ts` — typed fetch wrapper with a custom `ContactApiError`
 - Form updated to POST to the real API, with loading/success/error states
-- `components/toast-context.tsx` ? `ToastProvider` + `useToast` hook, wired via a
+- `components/toast-context.tsx` — `ToastProvider` + `useToast` hook, wired via a
   `Providers` client wrapper in the root layout (keeps layout itself a server component)
 - 2 new tests: API error path (mocked fetch rejection), loading state (deferred promise)
-  ? total 5/5 passing
+  — total 5/5 passing
 
 **Review notes:**
-- This was self-identified, not assigned directly ? I cross-checked my work against
+- This was self-identified, not assigned directly — I cross-checked my work against
   the doc's Topics list (separate from the Assignment checklist, which was already
   fully complete) and identified an unexercised topic area after my mentor said to
   "deepen concepts" rather than move to Week 2.
-- Manually verified both paths: valid submission (loading ? success + toast) and the
-  `fail@` error path (loading ? inline error + error toast).
+- Manually verified both paths: valid submission (loading → success + toast) and the
+  `fail@` error path (loading → inline error + error toast).
 - Reviewed the Route Handler and Context implementation to confirm I understand the
   flow, not just that tests pass.
 - `npm test`, `npm run lint`, `npm run format:check` all clean.
@@ -235,12 +235,12 @@ Task: Add tests for the following edge cases on the contact form:
 1. Whitespace-only input in each field (e.g., name = "   ") should be treated as 
    empty and show the "required" error, not pass validation.
 2. Very long input (e.g., a 500+ character message) should be accepted without 
-   breaking the UI or validation ? confirm no unexpected truncation or errors, 
+   breaking the UI or validation — confirm no unexpected truncation or errors, 
    unless a max length is intentionally desired (if so, add a reasonable max length 
    to the Zod schema, e.g. 1000 chars for message, and test that exceeding it shows 
    an error).
-3. Malformed email edge cases beyond a simple missing "@" ? e.g. "test@", "@test.com", 
-   "test @test.com" (space) ? confirm all correctly show "Invalid email".
+3. Malformed email edge cases beyond a simple missing "@" — e.g. "test@", "@test.com", 
+   "test @test.com" (space) — confirm all correctly show "Invalid email".
 
 If adding a max length to the schema, keep it consistent between client (Zod) and 
 server (Route Handler re-validation) since both currently share the same schema.
@@ -249,7 +249,7 @@ Run the full test suite, lint, and format check after. Confirm everything passes
 
 **What it generated:**
 - Shared `CONTACT_LIMITS` constants in `lib/schemas/contact.ts` (name: 100, email: 254,
-  message: 1000) ? kept client and server schema in sync since both import from the
+  message: 1000) — kept client and server schema in sync since both import from the
   same file
 - 6 new tests: whitespace-only fields, long-message acceptance, max-length rejection,
   and three malformed-email edge cases
@@ -266,7 +266,7 @@ Run the full test suite, lint, and format check after. Confirm everything passes
 ---
 
 
-### Day 4 ? Aug 13, 2026, Deepening Week 1 Topics
+### Day 4 — Aug 13, 2026, Deepening Week 1 Topics
 
 #### Prompt 7: Refactor to Redux Toolkit + RTK Query (mentor-suggested)
 
@@ -279,7 +279,7 @@ Context: My Next.js + TypeScript project has a contact form that currently calls
 real API route (app/api/contact/route.ts) using a manual fetch wrapper 
 (lib/api/contact.ts) with hand-written loading/error/success state via useState. My 
 mentor suggested exploring Redux Toolkit and RTK Query, so I want to refactor this 
-API call to use RTK Query instead ? replacing the manual fetch/state logic, not 
+API call to use RTK Query instead — replacing the manual fetch/state logic, not 
 rebuilding the API route itself.
 
 Task, step by step:
@@ -289,10 +289,10 @@ Task, step by step:
 2. Create lib/store/api.ts using RTK Query's createApi:
    - Define a single mutation endpoint (e.g., submitContact) that POSTs to /api/contact
    - Reuse the existing ContactFormValues type (from lib/schemas/contact.ts) for the 
-     request body ? don't duplicate types
+     request body — don't duplicate types
    - Keep the response shape consistent with what the Route Handler already returns
 
-3. Create lib/store/store.ts ? a minimal Redux store that includes the RTK Query API 
+3. Create lib/store/store.ts — a minimal Redux store that includes the RTK Query API 
    slice's reducer and middleware.
 
 4. Create a client Provider wrapper (similar pattern to how ToastProvider is wired in 
@@ -308,11 +308,11 @@ Task, step by step:
      (or keep it and note why, if there's a reason to keep both)
 
 6. Update the existing tests (success, API error, loading state) to work with RTK 
-   Query ? mock the mutation hook or the underlying fetch depending on what's cleaner.
+   Query — mock the mutation hook or the underlying fetch depending on what's cleaner.
 
 Before writing code, show me the plan and briefly explain, in plain terms, what RTK 
 Query is now handling automatically that I was previously writing by hand (loading 
-state, caching, etc.) ? I want to actually understand the tradeoff, not just swap 
+state, caching, etc.) — I want to actually understand the tradeoff, not just swap 
 the code.
 
 Run lint, format check, and the full test suite after. Confirm everything is clean, 
@@ -320,21 +320,21 @@ and let me know if the manual fetch code in lib/api/contact.ts should be removed
 kept for comparison.
 
 **What it generated:**
-- `lib/store/api.ts` ? RTK Query `createApi` with a `submitContact` mutation endpoint
-- `lib/store/store.ts` ? minimal Redux store, exposing `makeStore` for test isolation
-- `lib/store/errors.ts` ? maps RTK Query error shapes to user-facing messages
+- `lib/store/api.ts` — RTK Query `createApi` with a `submitContact` mutation endpoint
+- `lib/store/store.ts` — minimal Redux store, exposing `makeStore` for test isolation
+- `lib/store/errors.ts` — maps RTK Query error shapes to user-facing messages
 - Redux `Provider` added alongside the existing `ToastProvider`
-- `contact-form.tsx` now uses `useSubmitContactMutation()` ? `isLoading`/`isSuccess`/`error`
+- `contact-form.tsx` now uses `useSubmitContactMutation()` — `isLoading`/`isSuccess`/`error`
   replace the manual `useState` I wrote earlier
-- `lib/api/contact.ts` (the manual fetch wrapper) removed entirely ? kept one API path
+- `lib/api/contact.ts` (the manual fetch wrapper) removed entirely — kept one API path
   instead of two, to avoid drift between a "real" and "legacy" implementation
 
 **Review notes:**
 - Before implementing, had it explain what RTK Query handles automatically vs. what I
-  was doing by hand ? confirmed the actual value here for a single mutation is less
+  was doing by hand — confirmed the actual value here for a single mutation is less
   boilerplate and consistent async state, not caching (caching matters more for
   repeated GET requests, which this app doesn't have yet).
-- Agreed with removing the manual fetch file rather than keeping both ? a second
+- Agreed with removing the manual fetch file rather than keeping both — a second
   parallel API path serves no purpose in the app itself; documenting the comparison
   here in prompts.md is the right place for it, not duplicate code.
 - Manually verified both the success and `fail@` error paths still work identically
@@ -344,7 +344,7 @@ kept for comparison.
 
 ---
 
-### Day 5 ? Aug 14, 2026, Deepening Week 1 Topics
+### Day 5 — Aug 14, 2026, Deepening Week 1 Topics
 
 
 
@@ -359,7 +359,7 @@ pattern.
 Context: Continuing the same Week 1 Next.js + TypeScript project. It already has 
 RTK Query set up (lib/store/api.ts, lib/store/store.ts) for the contact form mutation. 
 My mentor asked me to build a small todo list feature to properly demonstrate RTK 
-Query's optimistic updates ? add, update (toggle complete), and delete, each done 
+Query's optimistic updates — add, update (toggle complete), and delete, each done 
 optimistically.
 
 Task, step by step:
@@ -370,25 +370,25 @@ Task, step by step:
 2. Since there's no real backend/database yet, create a simple in-memory mock API 
    using Next.js Route Handlers (app/api/todos/route.ts for list/create, 
    app/api/todos/[id]/route.ts for update/delete) backed by an in-memory array on 
-   the server (fine for this exercise ? no persistence needed, resets on server 
+   the server (fine for this exercise — no persistence needed, resets on server 
    restart).
 
 3. Extend lib/store/api.ts with a new set of endpoints on the same RTK Query api slice:
-   - getTodos (query) ? fetch the list
-   - addTodo (mutation) ? optimistically add the new todo to the cached list before 
+   - getTodos (query) — fetch the list
+   - addTodo (mutation) — optimistically add the new todo to the cached list before 
      the server confirms, roll back if the request fails
-   - toggleTodo (mutation) ? optimistically toggle a todo's completed state in the 
+   - toggleTodo (mutation) — optimistically toggle a todo's completed state in the 
      cache immediately, roll back on failure
-   - deleteTodo (mutation) ? optimistically remove the todo from the cached list 
+   - deleteTodo (mutation) — optimistically remove the todo from the cached list 
      immediately, roll back (re-insert) on failure
    Use RTK Query's onQueryStarted with cache.updateQueryData for all three optimistic 
-   updates ? this is the main thing I want to understand and demonstrate.
+   updates — this is the main thing I want to understand and demonstrate.
 
 4. Build a simple UI: a text input + "Add" button, and a list of todos each with a 
    checkbox (toggle complete) and a delete button. Show a subtle visual difference 
    for completed todos (e.g., strikethrough).
 
-5. Add a way to actually observe/demo the optimistic behavior ? e.g., add a small 
+5. Add a way to actually observe/demo the optimistic behavior — e.g., add a small 
    artificial server-side delay (~800ms) on all three mutations so the optimistic 
    update is visibly ahead of the server response. Also add a way to simulate a 
    failure (e.g., if a todo's text contains "fail", the add request errors) so I can 
@@ -398,7 +398,7 @@ Task, step by step:
    (before the mocked delay resolves), and a failed add rolls back correctly.
 
 Show me the plan first, and clearly explain how onQueryStarted + updateQueryData work 
-together to achieve the optimistic update and rollback ? I want to actually understand 
+together to achieve the optimistic update and rollback — I want to actually understand 
 the mechanism, not just see it work.
 
 Run lint, format check, and the test suite after. Confirm everything is clean.
@@ -413,10 +413,10 @@ Run lint, format check, and the test suite after. Confirm everything is clean.
   gap visible, plus a simulated failure path (todo text containing "fail") to trigger
   `patchResult.undo()` and demonstrate rollback
 - 2 new tests: optimistic add appears before the delay resolves, and a failed add
-  rolls back correctly ? total 13/13 passing
+  rolls back correctly — total 13/13 passing
 
 **Review notes:**
-- Had it explain the onQueryStarted ? updateQueryData ? undo() mechanism in plain
+- Had it explain the onQueryStarted → updateQueryData → undo() mechanism in plain
   terms before implementing, specifically asked it to walk through how the "lie to
   the UI first, then confirm or undo" pattern works.
 - Manually verified the actual behavior in-browser rather than trusting test output
@@ -438,14 +438,14 @@ pattern, without being explicitly asked, to understand and demonstrate both appr
 **Prompt used:**
 Context: Continuing the same Week 1 Next.js + TypeScript project. RTK Query is already 
 set up with optimistic updates for the todo list (add/toggle/delete). I want to also 
-add RTK Query's other core caching pattern ? tag-based invalidation ? since it's the 
+add RTK Query's other core caching pattern — tag-based invalidation — since it's the 
 more commonly-used approach and I want to understand both, not just optimistic updates.
 
 Task, step by step:
 
 1. Add `tagTypes: ['Todo']` to the existing RTK Query API slice (lib/store/api.ts).
 
-2. Update `getTodos` to use `providesTags` ? tag the returned list so RTK Query knows 
+2. Update `getTodos` to use `providesTags` — tag the returned list so RTK Query knows 
    which cached data corresponds to todos (e.g., a general 'LIST' tag plus per-item 
    tags using each todo's id).
 
@@ -455,11 +455,11 @@ Task, step by step:
    Query knows to refetch stale data automatically.
 
 4. Explain clearly, before writing code: how tag-based invalidation differs from 
-   optimistic updates ? what problem each one solves, and why you'd use both together 
+   optimistic updates — what problem each one solves, and why you'd use both together 
    rather than picking one. I want to understand when a real app would lean on 
    invalidation vs. optimistic updates vs. both.
 
-5. Add a small way to actually observe this working ? e.g., a "Refresh" button that 
+5. Add a small way to actually observe this working — e.g., a "Refresh" button that 
    manually triggers a refetch, or simulate a second "client" (like another browser 
    tab conceptually) to show that tag invalidation keeps data in sync. Keep this 
    simple, don't over-build it.
@@ -477,12 +477,12 @@ everything is clean.
 
 **Review notes:**
 - Had it explain, before implementing, exactly when to use optimistic updates vs. tag
-  invalidation vs. both ? the key distinction: optimistic updates give instant UI
+  invalidation vs. both — the key distinction: optimistic updates give instant UI
   feedback, tags act as a correctness net that reconciles the cache with the server
   after success. Rollback (failure) is handled by `undo()`, not by invalidation.
-- Verified this live via the browser Network tab: successful add shows POST ? GET
+- Verified this live via the browser Network tab: successful add shows POST → GET
   (invalidation refetch); a failed ("fail") add shows POST only, rolls back, no
-  follow-up GET ? matches the explained behavior exactly.
+  follow-up GET — matches the explained behavior exactly.
 - Confirmed Refresh triggers a manual GET independent of any mutation.
 - `npm test` (14/14), `npm run lint`, `npm run format:check` all clean.
 
@@ -495,32 +495,32 @@ everything is clean.
 Context: Continuing the same Week 1 project. The contact form already shows toast 
 notifications (via ToastContext) on success/error. The todo list currently rolls back 
 optimistic updates on failure (the "fail" text case) but doesn't show any toast 
-notification when that happens ? inconsistent with the rest of the app.
+notification when that happens — inconsistent with the rest of the app.
 
 Task: Add toast notifications to the todo list mutations (addTodo, toggleTodo, 
 deleteTodo) using the existing useToast() hook:
 - On mutation failure (after rollback), show an error toast (e.g., "Couldn't add 
   todo, please try again").
 - Optionally, on successful add, show a brief success toast for consistency with 
-  the contact form (keep it subtle, don't overdo it ? toggling/deleting probably 
+  the contact form (keep it subtle, don't overdo it — toggling/deleting probably 
   doesn't need a toast every time, just errors matter most).
 
 Wire this into the existing onQueryStarted blocks in lib/store/api.ts (call showToast 
 in the catch/rollback branch), or in the component if that's cleaner given the current 
-structure ? your call, explain which approach and why.
+structure — your call, explain which approach and why.
 
 Run lint, format check, and the test suite after. Confirm everything is clean.
 
 **What it generated:**
 - Toast calls placed in the component (near `.unwrap()`), not inside `onQueryStarted`
-  in the API slice ? reasoning: `useToast()` depends on React Context, which isn't
+  in the API slice — reasoning: `useToast()` depends on React Context, which isn't
   accessible from RTK Query's slice code (it runs outside the component tree)
 - Success toast on add ("Todo added"), error toast on any failed mutation after
   rollback, no toast on toggle/delete success (intentional, avoids noise)
 
 **Review notes:**
 - Agreed with keeping optimistic rollback logic in RTK Query and UI feedback in the
-  component ? matches the existing pattern from the contact form rather than
+  component — matches the existing pattern from the contact form rather than
   introducing a new one.
 - Verified manually: normal add shows success toast, "fail" add shows rollback +
   error toast, toggle/delete stay silent on success as intended.
@@ -529,7 +529,7 @@ Run lint, format check, and the test suite after. Confirm everything is clean.
 
 ---
 
-## Week 2 ? Backend, REST, CRUD & ORM
+## Week 2 — Backend, REST, CRUD & ORM
 
 ### Day 1 - 17 Aug, 2026
 
@@ -538,14 +538,14 @@ Run lint, format check, and the test suite after. Confirm everything is clean.
 #### Prompt 1: Prisma schema + CRUD API for Job Applications
 
 **Context:** Chose a Job Applications Tracker instead of a simpler example (Notes/Todo) 
-for more realistic relational depth ? User ? Application ? Interview ? and meaningful 
+for more realistic relational depth — User → Application → Interview — and meaningful 
 business logic (status transitions), while staying scoped to be doable well in the 
 time available.
 
 **Prompt used:**
-Context: Week 2 of a structured learning program ? Backend, REST, CRUD & ORM. Building 
+Context: Week 2 of a structured learning program — Backend, REST, CRUD & ORM. Building 
 a Job Applications Tracker as the resource for this week, continuing the same Next.js + 
-TypeScript project from Week 1. This needs to be production-quality ? I'm being 
+TypeScript project from Week 1. This needs to be production-quality — I'm being 
 reviewed on code quality and API design, not just functionality.
 
 Task, step by step:
@@ -559,7 +559,7 @@ Task, step by step:
      REJECTED), appliedDate, notes (optional), userId (required relation to User), 
      createdAt, updatedAt
    - Interview: id, applicationId (required relation to Application), round 
-     (e.g., "Phone Screen", "Technical", "Onsite" ? just a string for now), 
+     (e.g., "Phone Screen", "Technical", "Onsite" — just a string for now), 
      scheduledDate, notes (optional), createdAt
    Run the initial migration.
 
@@ -567,16 +567,16 @@ Task, step by step:
    statuses, plus a couple of interviews linked to some applications.
 
 4. Build a full CRUD REST API for Application under app/api/applications:
-   - GET /api/applications ? list all applications for the seeded user, support 
+   - GET /api/applications — list all applications for the seeded user, support 
      optional query param filtering by status
-   - GET /api/applications/[id] ? get one application, including its related 
+   - GET /api/applications/[id] — get one application, including its related 
      interviews
-   - POST /api/applications ? create, validated with Zod
-   - PATCH /api/applications/[id] ? update fields, including status changes
+   - POST /api/applications — create, validated with Zod
+   - PATCH /api/applications/[id] — update fields, including status changes
    - DELETE /api/applications/[id]
 
 5. Add real validation logic beyond basic field checks: enforce a sensible status 
-   transition rule (e.g., can't go directly from APPLIED to OFFER ? must pass through 
+   transition rule (e.g., can't go directly from APPLIED to OFFER — must pass through 
    INTERVIEWING first; REJECTED can happen from any status). Return a 400 with a 
    clear error message if an invalid transition is attempted.
 
@@ -591,7 +591,7 @@ curl or a short script) demonstrating each endpoint works, including the transit
 validation rejecting an invalid change.
 
 **What it generated:**
-- Prisma + SQLite setup, schema: `User` (1) ? `Application` (many) ? `Interview` (many),
+- Prisma + SQLite setup, schema: `User` (1) → `Application` (many) → `Interview` (many),
   `ApplicationStatus` enum (APPLIED, INTERVIEWING, OFFER, REJECTED)
 - Migration + seed data (1 user, 5 applications, 3 interviews)
 - Full CRUD API under `/api/applications`: GET (list + status filter), GET by id
@@ -604,31 +604,31 @@ validation rejecting an invalid change.
 
 **Review notes:**
 - Manually tested every endpoint via curl/Invoke-RestMethod rather than trusting the
-  AI's summary: list, filtered list, create, an invalid status transition (APPLIED ?
-  OFFER, correctly rejected with 400), a valid transition (APPLIED ? INTERVIEWING,
+  AI's summary: list, filtered list, create, an invalid status transition (APPLIED →
+  OFFER, correctly rejected with 400), a valid transition (APPLIED → INTERVIEWING,
   succeeded), a 404 on a bad id, and delete.
 - Verified data persistence and relationships visually in Prisma Studio, including
   directly testing the cascade delete by removing an Application with linked
   Interviews and confirming those Interviews were removed automatically.
 - Reviewed `lib/applications/status.ts` to confirm I understand the transition rules
-  (APPLIED ? INTERVIEWING/REJECTED, INTERVIEWING ? OFFER/REJECTED, OFFER/REJECTED
+  (APPLIED → INTERVIEWING/REJECTED, INTERVIEWING → OFFER/REJECTED, OFFER/REJECTED
   terminal) rather than just accepting that tests/curl calls passed.
 - Deliberately scoped auth out of this task (seeded user only) since Week 3 introduces
-  JWT ? documented this clearly rather than leaving it ambiguous.
+  JWT — documented this clearly rather than leaving it ambiguous.
 - Lint and build both pass clean.
 
 
 #### Prompt 2: Normalize Company into its own model (schema refinement)
 
 **Context:** After building the initial schema, reviewed it and noticed `company` 
-was a plain string field on Application ? a design smell since the same company 
+was a plain string field on Application — a design smell since the same company 
 could be entered inconsistently (e.g. "Google" vs "google"). Refactored it into a 
 proper Company model with a real relationship, rather than leaving it as-is.
 
 **Prompt used:**
 Context: Continuing the Week 2 Job Applications Tracker (Prisma + Next.js). Currently 
 `company` is a plain string field on the Application model. Reviewing the schema, I 
-realized this is a design smell ? the same company could be entered inconsistently 
+realized this is a design smell — the same company could be entered inconsistently 
 ("Google" vs "google" vs "Google Inc"), and a proper relational model would represent 
 Company as its own entity, since multiple applications can belong to the same company.
 
@@ -637,7 +637,7 @@ Task, step by step:
 1. Add a `Company` model: id, name (unique), website (optional), createdAt.
 
 2. Change `Application.company` (string) to `Application.companyId` (relation to 
-   Company) ? a proper foreign key relationship instead of a free-text field.
+   Company) — a proper foreign key relationship instead of a free-text field.
 
 3. Update the Prisma migration accordingly.
 
@@ -645,7 +645,7 @@ Task, step by step:
    seeded applications to them via companyId instead of a plain string.
 
 5. Update the CRUD API for Application:
-   - On create/update, accept either an existing companyId or a company name ? if 
+   - On create/update, accept either an existing companyId or a company name — if 
      the name doesn't exist yet, create it (find-or-create pattern), so the API 
      stays easy to use from the client without requiring a separate "create company 
      first" step.
@@ -663,7 +663,7 @@ invalid transition, valid transition, delete) to confirm nothing broke.
 - New `Company` model (unique name, optional website), `Application.companyId` 
   replacing the old string field
 - Find-or-create pattern: API accepts either `companyId` or `companyName` on 
-  create/update ? Zod refine ensures exactly one is provided; if `companyName` 
+  create/update — Zod refine ensures exactly one is provided; if `companyName` 
   doesn't match an existing company, one is created automatically
 - GET endpoints now return nested `company: { id, name, website }` instead of a 
   plain string
@@ -676,7 +676,7 @@ invalid transition, valid transition, delete) to confirm nothing broke.
   Company row rather than creating duplicates.
 - Re-ran the full verification suite after the schema change (list, create, invalid 
   transition, valid transition, delete) to confirm nothing broke.
-- This wasn't part of the original schema design ? logged as a separate follow-up 
+- This wasn't part of the original schema design — logged as a separate follow-up 
   entry rather than editing Prompt 1, since it reflects an honest second look at 
   my own design, not the original plan.
 - Lint and build both clean.
@@ -699,16 +699,16 @@ for Interview as a proper nested resource.
 Task, step by step:
 
 1. Build CRUD API under app/api/applications/[id]/interviews:
-   - GET /api/applications/[id]/interviews ? list interviews for that application
-   - POST /api/applications/[id]/interviews ? create an interview under that application
-   - PATCH /api/applications/[id]/interviews/[interviewId] ? update an interview
-   - DELETE /api/applications/[id]/interviews/[interviewId] ? delete an interview
+   - GET /api/applications/[id]/interviews — list interviews for that application
+   - POST /api/applications/[id]/interviews — create an interview under that application
+   - PATCH /api/applications/[id]/interviews/[interviewId] — update an interview
+   - DELETE /api/applications/[id]/interviews/[interviewId] — delete an interview
 
 2. Validate inputs with Zod (round, scheduledDate, optional notes), consistent with 
    the existing Application validation patterns.
 
 3. Return correct status codes: 201 on create, 200 on update/list, 404 if either the 
-   parent application or the interview doesn't exist, 400 on validation errors ? same 
+   parent application or the interview doesn't exist, 400 on validation errors — same 
    consistent error shape as Application endpoints.
 
 4. Specifically handle: POST to a nonexistent application id should 404, not create 
@@ -736,7 +736,7 @@ verify manually.
 **Review notes:**
 - Manually verified all 6 cases: create (201), list (shows both interviews), update 
   (round changed correctly), delete (removed), 404 on a nonexistent application id, 
-  and 404 when an interview id doesn't belong to the given application id ? the 
+  and 404 when an interview id doesn't belong to the given application id — the 
   latter is a meaningful edge case since a naive implementation might only check "does 
   this interview id exist" without confirming it belongs to the URL's application.
 - Lint and build both clean.
@@ -744,14 +744,14 @@ verify manually.
 ---
 #### Prompt 4: Pagination and sorting (self-directed extension)
 
-**Context:** GET /api/applications returned all records unbounded ? a real gap for 
+**Context:** GET /api/applications returned all records unbounded — a real gap for 
 any API expected to scale. Added pagination and sorting without being asked, since 
 it's a standard expectation for a production-quality list endpoint.
 
 **Prompt used:**
 Context: Continuing the Week 2 Job Applications Tracker (Prisma + Next.js). The 
 GET /api/applications endpoint currently returns all applications at once with an 
-optional status filter. Real APIs need pagination ? returning everything unbounded 
+optional status filter. Real APIs need pagination — returning everything unbounded 
 doesn't scale. Adding this on my own since it's a natural gap, not something explicitly 
 required by the assignment.
 
@@ -767,7 +767,7 @@ Task, step by step:
 2. Add sorting support:
    - ?sortBy=appliedDate&sortOrder=desc (default: appliedDate desc, i.e. newest first)
    - Support sorting by at least appliedDate and createdAt
-   - Validate sortBy/sortOrder values with Zod ? reject invalid values with a 400, 
+   - Validate sortBy/sortOrder values with Zod — reject invalid values with a 400, 
      don't silently ignore bad input
 
 3. Make sure invalid pagination params (e.g. page=0, pageSize=-5, page=abc) are 
@@ -823,7 +823,7 @@ after, confirm both are fully clean across the entire project (frontend + backen
 
 **What it generated:**
 - Confirmed ESLint + Prettier already covered backend files (app/api, lib, prisma 
-  seed) ? no gap existed from Week 1's setup
+  seed) — no gap existed from Week 1's setup
 - Added type-aware backend-specific rules scoped to app/api/**, lib/**, prisma/**: 
   no-floating-promises, no-misused-promises, await-thenable, no-unnecessary-type-assertion
 - Changed lint script to --max-warnings 0 so warnings fail like errors, CI-style
@@ -832,7 +832,7 @@ after, confirm both are fully clean across the entire project (frontend + backen
 
 **Review notes:**
 - Notable that the AI correctly reported "coverage was already there" rather than 
-  claiming to set something up from scratch ? a good example of accurate self-reporting 
+  claiming to set something up from scratch — a good example of accurate self-reporting 
   rather than manufacturing busywork.
 - Verified npm run lint and npm run format:check both pass with zero warnings across 
   the full project (frontend + backend).
@@ -843,15 +843,15 @@ after, confirm both are fully clean across the entire project (frontend + backen
 
 **Prompt used:**
 Context: Continuing the Week 2 Job Applications Tracker. Need to add unit tests for 
-the backend ? currently only frontend components have test coverage. Focus on the 
+the backend — currently only frontend components have test coverage. Focus on the 
 business logic and API routes for Application and Interview.
 
 Task:
-1. Write unit tests for lib/applications/status.ts (the status-transition logic) ? 
+1. Write unit tests for lib/applications/status.ts (the status-transition logic) — 
    test all valid transitions and all invalid ones explicitly, not just one example 
    of each.
 2. Write unit tests for the Zod validation schemas (application create/update, 
-   interview create/update, query params) ? valid input passes, invalid input is 
+   interview create/update, query params) — valid input passes, invalid input is 
    rejected with the right error.
 3. Write a few integration-style tests for the API routes themselves (e.g., using 
    a test database or mocking Prisma) covering: successful create, validation 
@@ -865,7 +865,7 @@ mocking strategy. Run the full test suite after, confirm everything passes.
   one example of each)
 - Zod schema tests for application create/update and interview create/update
 - Route-level tests for POST (201/400) and GET (pagination, invalid query params) 
-  using a mocked Prisma client rather than a real test database ? chosen for speed 
+  using a mocked Prisma client rather than a real test database — chosen for speed 
   and to avoid SQLite lifecycle issues in a test environment
 - 74/74 tests passing total (frontend + backend combined)
 
@@ -885,7 +885,7 @@ go (approved plan: real Prisma integration against a separate SQLite test DB)
 
 Plan:
 1. prisma/test.db (gitignored); migrate deploy; truncate between tests
-2. Tests: create app + find-or-create company; create interview; delete app ?
+2. Tests: create app + find-or-create company; create interview; delete app →
    cascade interview; invalid status transition rejected
 3. tests/integration/ + vitest.integration.config.mts + npm run test:integration;
    exclude from default npm test
@@ -909,7 +909,7 @@ Plan:
 
 ---
 
-## Week 3 ?  Auth, Authorization, API Tests & Integration
+## Week 3 —  Auth, Authorization, API Tests & Integration
 ### Day 1 - 19 Aug, 2026
 
 ---
@@ -917,18 +917,18 @@ Plan:
 
 **Prompt used:**
 Context: Continuing the Job Applications Tracker (Next.js + Prisma + SQLite). All 
-API routes currently scope data to a single seeded user with no real authentication ? 
+API routes currently scope data to a single seeded user with no real authentication — 
 Week 3 adds JWT auth and role-based authorization on top of this existing API.
 
 Task, step by step:
 
 1. Extend the User model: add a password field (hashed, never stored plain), and a 
-   role field (enum: USER, ADMIN ? default USER).
+   role field (enum: USER, ADMIN — default USER).
 
 2. Build auth endpoints:
-   - POST /api/auth/signup ? create a user, hash password with bcrypt, validate 
+   - POST /api/auth/signup — create a user, hash password with bcrypt, validate 
      with Zod (email format, password minimum requirements)
-   - POST /api/auth/login ? verify credentials, issue a JWT (include userId and 
+   - POST /api/auth/login — verify credentials, issue a JWT (include userId and 
      role in the payload), return the token
    - Use a reasonable JWT expiry (e.g., 1 hour) and a secret from an environment 
      variable, not hardcoded
@@ -938,7 +938,7 @@ Task, step by step:
    - Attaches the authenticated user (id, role) to the request context
    - Returns 401 if the token is missing/invalid/expired
 
-4. Update all existing Application/Interview routes to require authentication ? 
+4. Update all existing Application/Interview routes to require authentication — 
    remove the hardcoded seed-user scoping, use the authenticated user's id instead. 
    A user should only see/modify their own applications.
 
@@ -946,7 +946,7 @@ Task, step by step:
    across all users (e.g., GET /api/applications?all=true only works for ADMIN, 
    returns 403 for a regular USER attempting it).
 
-6. Update the seed script to create two users ? one USER, one ADMIN ? with known 
+6. Update the seed script to create two users — one USER, one ADMIN — with known 
    credentials for testing (document these clearly, e.g. in README, not committed 
    as real secrets).
 
@@ -989,7 +989,7 @@ Task, step by step:
 1. Build simple login and signup pages (/login, /signup) using the existing form 
    patterns (react-hook-form + zod, consistent with the contact form's style). On 
    successful login/signup, store the JWT (client-side, e.g. in memory via Redux 
-   state or a cookie ? explain the tradeoff and pick one) and redirect to a protected 
+   state or a cookie — explain the tradeoff and pick one) and redirect to a protected 
    page.
 
 2. Extend the RTK Query api slice (lib/store/api.ts) to:
@@ -1001,19 +1001,19 @@ Task, step by step:
 
 3. Build a simple Applications page (/applications) that lists the logged-in user's 
    applications using the real backend (not mocked), with basic create/update/delete 
-   UI ? doesn't need to be fancy, just functional and correctly wired to the 
+   UI — doesn't need to be fancy, just functional and correctly wired to the 
    authenticated API.
 
 4. Add a logout action (clear token, redirect to login) and a simple way to see 
    who's logged in (e.g., show the user's email in the navbar) and conditionally 
    show login/logout links.
 
-5. Protect the /applications route ? redirect to /login if there's no valid token.
+5. Protect the /applications route — redirect to /login if there's no valid token.
 
 Show me the plan before writing code, including how you're handling token storage 
 and why. After implementing, run lint, build, and the existing test suite to confirm 
-nothing broke. Then walk me through the manual end-to-end flow to test: signup ? 
-login ? view applications ? create one ? logout ? confirm redirected when trying to 
+nothing broke. Then walk me through the manual end-to-end flow to test: signup → 
+login → view applications → create one → logout → confirm redirected when trying to 
 access /applications again without logging in.
 
 **What it generated:**
@@ -1047,12 +1047,12 @@ Task, step by step:
    - A USER hitting the ADMIN-only ?all=true endpoint returns 403; an ADMIN hitting 
      it returns 200
    Use the same mocking approach as the existing route tests (mocked Prisma) unless 
-   there's a good reason to do otherwise here ? explain if so.
+   there's a good reason to do otherwise here — explain if so.
 
 2. Add at least 1 integration test (using the real test database setup from Week 2) 
-   that runs the full happy path end-to-end: signup a new user ? log in ? create an 
-   application as that user ? confirm it's only visible to that user, not others ? 
-   update its status ? delete it. This should exercise real JWT verification and 
+   that runs the full happy path end-to-end: signup a new user → log in → create an 
+   application as that user → confirm it's only visible to that user, not others → 
+   update its status → delete it. This should exercise real JWT verification and 
    real database writes, not mocks.
 
 3. Make sure existing tests that relied on the old seed-user scoping are updated or 
@@ -1079,11 +1079,11 @@ test count.
 
 
 
-## Week 4 ? Agentic AI: Core Agent Loop
+## Week 4 — Agentic AI: Core Agent Loop
 
 ### Day 1,2 - 24-25 Aug, 2026
 
-- Spent going deeper into the Week 4 concepts, agent architecture (planner/executor/memory loop), function calling, the different memory types (in-context, key-value, vector), hooks, and the ReAct pattern specifically (reason ? act ? observe loop).
+- Spent going deeper into the Week 4 concepts, agent architecture (planner/executor/memory loop), function calling, the different memory types (in-context, key-value, vector), hooks, and the ReAct pattern specifically (reason → act → observe loop).
 - Made archetecture diagrams for tomorrow build
 
 ---
@@ -1092,16 +1092,16 @@ test count.
 ### Day 3 - 26 Aug, 2026
 
 ---
-#### Prompt 1: Research agent core loop ? Groq tool calling, multi-step reasoning 
+#### Prompt 1: Research agent core loop — Groq tool calling, multi-step reasoning 
 
 **Prompt used:**
 Context: Continuing the same Next.js + TypeScript + Prisma app from Weeks 1-3. 
-Week 4 introduces agentic AI ? this session builds the CORE agent loop (LLM + tool 
+Week 4 introduces agentic AI — this session builds the CORE agent loop (LLM + tool 
 calling + multi-step reasoning) inside the existing app. Memory persistence, hooks, 
-file-read plugin, and structured output come in a separate session tomorrow ? do 
+file-read plugin, and structured output come in a separate session tomorrow — do 
 NOT implement those yet, keep this scoped strictly to the core loop.
 
-Requirements ? write production-quality, industry-standard TypeScript. No shortcuts, 
+Requirements — write production-quality, industry-standard TypeScript. No shortcuts, 
 no junior-level mistakes: proper typing (no `any`), clear separation of concerns, 
 error handling on every external call (LLM API, tool execution), input validation 
 with Zod, environment variables for secrets/config (never hardcoded), and code that 
@@ -1110,45 +1110,45 @@ reads like it belongs in a real production codebase, not a tutorial.
 Task, step by step:
 
 1. Set up the Groq client:
-   - lib/agent/llm.ts ? wraps the Groq SDK (OpenAI-compatible client), model 
+   - lib/agent/llm.ts — wraps the Groq SDK (OpenAI-compatible client), model 
      `llama-3.3-70b-versatile`, reads GROQ_API_KEY from env, throws a clear typed 
      error if the key is missing at startup, not on first call
    - Add GROQ_API_KEY to .env.example
 
 2. Define the tool contract:
-   - lib/agent/types.ts ? strict types for Tool (name, description, JSON schema, 
+   - lib/agent/types.ts — strict types for Tool (name, description, JSON schema, 
      execute function), ToolCall, ToolResult, AgentMessage, AgentResponse
-   - lib/agent/tools/index.ts ? a typed tool registry (name ? Tool), not a raw array, 
+   - lib/agent/tools/index.ts — a typed tool registry (name → Tool), not a raw array, 
      so lookups are O(1) and adding a new tool later is one entry
 
 3. Implement the first tool:
-   - lib/agent/tools/webSearch.ts ? search_web(query: string), calls a real search 
-     API (your choice ? e.g. Tavily, Serper, or Brave Search API; pick one with a 
+   - lib/agent/tools/webSearch.ts — search_web(query: string), calls a real search 
+     API (your choice — e.g. Tavily, Serper, or Brave Search API; pick one with a 
      usable free tier and explain the choice), returns typed, truncated results 
      (don't dump raw unbounded text back into the LLM context)
    - Validate the tool's input args with Zod before executing, reject malformed 
      calls from the LLM gracefully instead of crashing
 
 4. Build the agent loop:
-   - lib/agent/loop.ts ? implements think ? act ? observe ? repeat:
+   - lib/agent/loop.ts — implements think → act → observe → repeat:
      a. Send message array + tool schemas to Groq
      b. If Groq returns a tool_call, execute the corresponding tool, append the 
         result as a tool message, loop back to (a)
      c. If Groq returns a final answer with no tool call, return it
-   - Enforce a max iteration cap (e.g. 6) to prevent infinite tool-call loops ? 
+   - Enforce a max iteration cap (e.g. 6) to prevent infinite tool-call loops — 
      this is a real production concern, not optional
    - Handle the case where the LLM requests a tool that doesn't exist in the 
      registry (return a clear error back to the model, don't crash the request)
 
 5. Wire up the API route:
-   - app/api/agent/route.ts ? POST endpoint, accepts { message: string }, runs the 
+   - app/api/agent/route.ts — POST endpoint, accepts { message: string }, runs the 
      loop, returns { answer: string, toolCalls: {name, args, result}[] }
    - Validate the request body with Zod, return 400 on invalid input, 500 with a 
      generic message on unexpected errors (never leak stack traces or API keys 
      in the response)
 
 6. Minimal UI:
-   - app/agent/page.tsx ? a simple input + submit + answer display, calling 
+   - app/agent/page.tsx — a simple input + submit + answer display, calling 
      /api/agent. Keep this basic; the full chat UI with live tool-call log panel 
      is tomorrow's task, not today's.
 
@@ -1157,7 +1157,7 @@ when to stop calling tools vs return a final answer, and why the iteration cap
 matters. After implementing, run lint and build. Then demonstrate with two examples:
 (1) a simple question needing exactly one search, and (2) a multi-hop question that 
 requires two sequential searches (e.g. "who is the CEO of the company that owns 
-[X], and when was that company founded") ? show the full toolCalls array for the 
+[X], and when was that company founded") — show the full toolCalls array for the 
 multi-hop case so the reasoning chain is visible.
 ---
 
@@ -1177,7 +1177,7 @@ multi-hop case so the reasoning chain is visible.
 **Prompt used:**
 Context: Continuing the Week 4 agent (Groq + tool calling + web search, core loop 
 built today). Right now the API waits for the full multi-step loop to finish before 
-returning anything ? for a multi-hop question with 2-3 sequential searches, the user 
+returning anything — for a multi-hop question with 2-3 sequential searches, the user 
 just sees nothing until the very end. Adding streaming of intermediate steps, since 
 this is a genuine UX gap in what I already shipped today, not a new unrelated feature.
 
@@ -1186,7 +1186,7 @@ Task, step by step:
 1. Convert POST /api/agent to stream intermediate status updates as the loop 
    progresses, not just the final answer. Use a reasonable streaming approach for 
    Next.js Route Handlers (e.g., a ReadableStream returning newline-delimited JSON 
-   events, or Server-Sent Events ? your call, explain which and why).
+   events, or Server-Sent Events — your call, explain which and why).
 
 2. Stream events for: "thinking" (before each LLM call), "tool_call" (when a tool 
    is about to run, include the tool name and args), "tool_result" (when it 
@@ -1194,11 +1194,11 @@ Task, step by step:
    event, with the complete answer and full toolCalls array).
 
 3. Update the /agent page UI to consume this stream and show live status as it 
-   happens ? e.g., "Thinking..." ? "Searching for X..." ? "Got results, thinking..." 
-   ? "Searching for Y..." ? final answer. Doesn't need to be fancy, just visibly 
+   happens — e.g., "Thinking..." → "Searching for X..." → "Got results, thinking..." 
+   → "Searching for Y..." → final answer. Doesn't need to be fancy, just visibly 
    show progress instead of a blank wait.
 
-4. Make sure this doesn't break the existing max-iteration cap or error handling ? 
+4. Make sure this doesn't break the existing max-iteration cap or error handling — 
    if something fails mid-stream, send a clear error event rather than just cutting 
    the connection silently.
 
@@ -1226,13 +1226,13 @@ in the UI as it happens, not all at once at the end.
 Context: Continuing the Week 4 agent (Groq + tool calling + web search + streaming, 
 built yesterday). This session adds persistent memory (across sessions, per mentor's 
 instruction) and a tool-call logging hook. Do NOT implement the file-read plugin yet 
-? that's a separate, later step.
+— that's a separate, later step.
 
 Task, step by step:
 
 1. Persistent memory (across sessions):
    - Extend the Prisma schema: a Session model (id, createdAt) and a Fact model 
-     (id, sessionId, key, value, createdAt) ? facts the agent extracts should 
+     (id, sessionId, key, value, createdAt) — facts the agent extracts should 
      survive across separate conversations, not just within one request's message 
      array.
    - After the loop produces a final answer, have a lightweight follow-up step 
@@ -1241,14 +1241,14 @@ Task, step by step:
    - At the start of each new agent request, load previously stored facts and 
      inject them into the system message so the agent has continuity across 
      separate sessions.
-   - Keep this scoped and simple ? prove the pattern works: something said in one 
+   - Keep this scoped and simple — prove the pattern works: something said in one 
      session is recalled in a later, separate session. Don't over-engineer.
 
 2. Tool-call logging hook:
-   - lib/agent/hooks.ts ? a pre-hook (before executing any tool) and post-hook 
+   - lib/agent/hooks.ts — a pre-hook (before executing any tool) and post-hook 
      (after) logging: timestamp, tool name, args, result summary or error, and 
      duration in ms.
-   - Wire these into the existing loop in lib/agent/loop.ts generically ? hooks 
+   - Wire these into the existing loop in lib/agent/loop.ts generically — hooks 
      should wrap tool execution once, not be copy-pasted per tool.
    - Persist these logs via a simple ToolCallLog Prisma table (explain if you 
      choose structured console output instead, and why).
@@ -1278,11 +1278,11 @@ the fact, and (2) show the tool-call log with timestamps for a multi-hop request
 **Prompt used:**
 Context: Continuing the Week 4 agent. Core loop, streaming, persistent memory, and 
 tool-call logging hook are done and verified. This session adds the file-read 
-plugin ? the last Week 4 requirement.
+plugin — the last Week 4 requirement.
 
 Task, step by step:
 
-1. lib/agent/tools/readFile.ts ? a new tool the agent can call: read_file(reference), 
+1. lib/agent/tools/readFile.ts — a new tool the agent can call: read_file(reference), 
    supporting .txt and .pdf (use a simple PDF-parsing library). Truncate large file 
    contents before returning to the LLM, same principle as the web search tool.
 
@@ -1293,7 +1293,7 @@ Task, step by step:
 3. Validate file type (.txt/.pdf only) and a reasonable size limit with Zod before 
    accepting an upload; reject anything else clearly, not silently.
 
-4. Make sure this tool goes through the same logging hook as web search ? no 
+4. Make sure this tool goes through the same logging hook as web search — no 
    special-casing.
 
 Show me the plan before writing code. After implementing, run lint and build, then 
@@ -1308,9 +1308,9 @@ web searches used in the same request.
 
 **Review notes:**
 - Opaque file_* references avoid path traversal
-- No special-casing in loop ? read_file uses runWithToolHooks like search_web
+- No special-casing in loop — read_file uses runWithToolHooks like search_web
 - Bug found in UI test: after uploading a resume PDF, asking education/jobs got
-  "please upload" with 0 tool calls ? model ignored the file. Fixed by stronger
+  "please upload" with 0 tool calls — model ignored the file. Fixed by stronger
   "MUST read_file" prompt, loading session uploads from disk, and persisting the
   upload list in sessionStorage. Also fixed hydration mismatch from reading
   sessionStorage on first render (server null vs client value).
@@ -1323,7 +1323,7 @@ web searches used in the same request.
 
 **Prompt used:**
 Context: Continuing the Week 4 agent. Memory currently injects ALL stored facts into 
-every system prompt regardless of relevance to the current question ? this won't 
+every system prompt regardless of relevance to the current question — this won't 
 scale as facts accumulate, the same context-bloat problem vector memory is meant to 
 solve.
 
@@ -1346,7 +1346,7 @@ relevant to only one, show only that fact gets injected.
 
 **What it generated:**
 - Moved memory helpers to lib/agent/memory/ (index + selectRelevantFacts)
-- selectRelevantFacts: ?5 inject all; >5 short Groq JSON key pick; fallback all/none
+- selectRelevantFacts: ≤5 inject all; >5 short Groq JSON key pick; fallback all/none
 - loop.ts injects filtered facts; unit tests cover threshold + fallbacks
 
 **Review notes:**
@@ -1369,7 +1369,7 @@ relevant to only one, show only that fact gets injected.
 **Prompt used:**
 Context: Continuing the Week 4 agent. Memory currently uses key-value facts (Prisma 
 Fact table) with an LLM-based relevance filter above 5 facts. Replacing this with 
-proper vector memory (embeddings + similarity search) ? the actual approach the 
+proper vector memory (embeddings + similarity search) — the actual approach the 
 Week 4 topics list names (ChromaDB), and the scalable long-term solution the LLM 
 filter was standing in for.
 
@@ -1377,12 +1377,12 @@ Task, step by step:
 
 1. Set up an embedding pipeline:
    - Use a real embedding model (e.g., via the Groq/OpenAI-compatible API if 
-     available, or a dedicated embeddings API ? your call, explain the choice).
-   - lib/agent/memory/embeddings.ts ? a function to generate an embedding vector 
+     available, or a dedicated embeddings API — your call, explain the choice).
+   - lib/agent/memory/embeddings.ts — a function to generate an embedding vector 
      for a given text.
 
 2. Set up ChromaDB (or explain if a lighter alternative makes more sense for a 
-   local Next.js app ? e.g., a simple in-process vector store if ChromaDB adds too 
+   local Next.js app — e.g., a simple in-process vector store if ChromaDB adds too 
    much infra for this exercise, and justify whichever you pick).
 
 3. Replace the current fact storage/retrieval:
@@ -1394,7 +1394,7 @@ Task, step by step:
      storage alongside it (or explain if you're moving facts fully into the vector 
      store).
 
-4. Keep the LLM-based relevance filter as a documented fallback/comparison ? don't 
+4. Keep the LLM-based relevance filter as a documented fallback/comparison — don't 
    delete it, since it's useful to demonstrate you understand both approaches and 
    their tradeoff (cost/latency vs. proper semantic retrieval).
 
@@ -1406,7 +1406,7 @@ vector store you're using and why, how similarity search actually works
 (cosine similarity or whatever metric), and how this differs in practice from the 
 LLM-filter approach from yesterday. After implementing, run lint and build, then 
 demonstrate: a session with several distinct facts, ask a question relevant to only 
-one, and show that vector similarity search correctly retrieves just that fact ? 
+one, and show that vector similarity search correctly retrieves just that fact — 
 same demo as yesterday, but now backed by real embeddings instead of an LLM call.
 
 **What it generated:**
@@ -1417,15 +1417,15 @@ same demo as yesterday, but now backed by real embeddings instead of an LLM call
 - Unit tests for cosine ranking / pickTopRelevantFacts
 
 **Review notes:**
-- Groq nomic-embed unavailable on this account ? OpenAI embeddings (verified)
+- Groq nomic-embed unavailable on this account → OpenAI embeddings (verified)
 - Skipped Chroma server: SQLite-backed O(n) cosine is right-sized for session facts
-- Demo: 6 facts, "What color do I like?" ? only favorite_color=teal
-- Fallback chain verified: forced embed fail ? LLM filter ? still returns (not crash)
-- Cosine = how aligned two vectors are (dot / lengths); nearer meaning ? higher score
+- Demo: 6 facts, "What color do I like?" → only favorite_color=teal
+- Fallback chain verified: forced embed fail → LLM filter → still returns (not crash)
+- Cosine = how aligned two vectors are (dot / lengths); nearer meaning → higher score
 
 ---
 
-## Week 5 ? MCP, Multi-Agent Orchestration & Tracing
+## Week 5 — MCP, Multi-Agent Orchestration & Tracing
 
 ## Day 1, 2 - 31st august, 1 Sep, 2026
 learned the concepts of week-5 
@@ -1437,15 +1437,15 @@ learned the concepts of week-5
 #### Prompt 1: MCP server (applications resource + get_application tool)
 
 **Prompt used:**
-Context: Starting Week 5 first half. We already have a Week 1?4 Next.js app with
-Prisma/SQLite Job Applications. This session is MCP only ? multi-agent and tracing
+Context: Starting Week 5 first half. We already have a Week 1–4 Next.js app with
+Prisma/SQLite Job Applications. This session is MCP only — multi-agent and tracing
 come in later prompts. Project proposal is out of scope.
 
 Requirements: industry-standard TypeScript, no `any`, Zod validation, env-based
 config, solid error handling. Code should look production-ready.
 
 Location: new `week-5/` package. Do NOT create a separate database. Point
-`DATABASE_URL` at Week 1?s SQLite, e.g. `file:../week-1/prisma/dev.db` (or absolute
+`DATABASE_URL` at Week 1’s SQLite, e.g. `file:../week-1/prisma/dev.db` (or absolute
 path to `week-1/prisma/dev.db`), so MCP reads the same Applications data.
 
 Task:
@@ -1456,7 +1456,7 @@ Task:
 3. Also add a small Node script client under `week-5/` that lists the resource and
    calls the tool once (for demos / prompts.md).
 
-Show the plan before coding ? especially how stdio MCP differs from Week 4 in-process
+Show the plan before coding — especially how stdio MCP differs from Week 4 in-process
 tools, and how DATABASE_URL is wired. After implementing: lint/build (as applicable),
 demo the Node client successfully, and note how to enable the server in Cursor.
 Log this prompt under Week 5 in root prompts.md.
@@ -1471,10 +1471,10 @@ Log this prompt under Week 5 in root prompts.md.
 - Cursor config: `.cursor/mcp.json` + `week-5/README.md`
 
 **Review notes / corrections:**
-- MCP stdio ? Week 4 in-process tools: Cursor/client spawns a child process and speaks
+- MCP stdio ≠ Week 4 in-process tools: Cursor/client spawns a child process and speaks
   JSON-RPC on stdin/stdout; handlers must not `console.log` (corrupts the protocol).
 - **Correction:** first draft imported resource URI from `server.ts`, which also called
-  `serveStdio` on load ? that would start a second stdio server inside the demo client.
+  `serveStdio` on load — that would start a second stdio server inside the demo client.
   Split identifiers into `src/mcp/constants.ts` so clients can import safely.
 - Demo verified: 7 applications listed; `get_application` returned Frontend Developer
   Intern @ Placentek. `npm run typecheck` + `npm run lint` clean.
@@ -1485,30 +1485,30 @@ Log this prompt under Week 5 in root prompts.md.
 
 **Prompt used:**
 Context: Continuing Week 5. MCP server in week-5/ already exposes applications
-resource + get-by-id tool against Week 1?s DB. This session adds multi-agent
+resource + get-by-id tool against Week 1’s DB. This session adds multi-agent
 orchestration only. Tracing polish and proposal are out of scope (basic logs OK).
 
-Requirements: same TypeScript quality bar ? no `any`, Zod, env secrets, clear modules.
+Requirements: same TypeScript quality bar — no `any`, Zod, env secrets, clear modules.
 
 Task:
 1. Supervisor agent (Groq) that receives a user task and delegates to workers.
 2. Workers (use these names):
-   - `search_worker` ? web search (reuse Week 4 Tavily/search approach)
-   - `applications_worker` ? uses the Week 5 MCP applications tool/resource
+   - `search_worker` — web search (reuse Week 4 Tavily/search approach)
+   - `applications_worker` — uses the Week 5 MCP applications tool/resource
 3. Supervisor decides one or both workers, collects results, returns a final answer.
    Do not invent application rows or search hits.
 
-Show the plan before coding ? specifically how the supervisor chooses which worker(s)
+Show the plan before coding — specifically how the supervisor chooses which worker(s)
 to invoke. After implementing: lint/build, then demo:
 - a task that needs only one worker
 - a task that needs both workers
 Log in prompts.md.
 
 **What it generated:**
-- `src/llm/groq.ts` ? Groq chat client (OpenAI-compatible)
-- `src/workers/searchWorker.ts` ? Tavily search_worker
-- `src/workers/applicationsWorker.ts` ? MCP client worker (spawns stdio server)
-- `src/supervisor/runSupervisor.ts` ? plan (JSON) ? run workers ? synthesize answer
+- `src/llm/groq.ts` — Groq chat client (OpenAI-compatible)
+- `src/workers/searchWorker.ts` — Tavily search_worker
+- `src/workers/applicationsWorker.ts` — MCP client worker (spawns stdio server)
+- `src/supervisor/runSupervisor.ts` — plan (JSON) → run workers → synthesize answer
 - CLI: `npm run task -- "<task>"`
 
 **How supervisor decides:** Groq returns a Zod-validated JSON plan naming
@@ -1516,9 +1516,9 @@ Log in prompts.md.
 workers run; results are passed back for a final synthesis call.
 
 **Review notes / corrections:**
-- Demo A (apps only): plan used only `applications_worker` ? PASS
-- Demo B (apps + news): plan used both workers ? PASS (search noise for rare name
-  ?Placentek? is expected; answer correctly noted weak/mismatched news hits)
+- Demo A (apps only): plan used only `applications_worker` — PASS
+- Demo B (apps + news): plan used both workers — PASS (search noise for rare name
+  “Placentek” is expected; answer correctly noted weak/mismatched news hits)
 - `npm run typecheck` + `npm run lint` clean after ignoring `scripts/` in ESLint
 - Env: sync Groq/Tavily from Week 1 via `scripts/sync-env-from-week1.mjs` (local only)
 
@@ -1534,24 +1534,24 @@ Proposal remains out of scope.
 Requirements: same TypeScript quality bar.
 
 Task:
-1. Trace every hop: supervisor decisions/delegations and each worker?s tool calls
+1. Trace every hop: supervisor decisions/delegations and each worker’s tool calls
    (MCP + search), with timestamps and which agent made the call.
 2. Same spirit as Week 4 tool hooks, extended with `agent` identity.
 3. Make traces inspectable (structured logs and/or NDJSON/JSON under week-5/).
 
-Show the plan before coding ? how traces wrap supervisor + workers without
+Show the plan before coding — how traces wrap supervisor + workers without
 copy-pasting logging into every tool. After implementing: lint/build, re-run a
 both-workers task, and show the full trace. Log in prompts.md.
 
 **What it generated:**
-- `src/tracing/trace.ts` ? `TraceRun`, `withTraceRun`, `tracedToolCall` via AsyncLocalStorage
+- `src/tracing/trace.ts` — `TraceRun`, `withTraceRun`, `tracedToolCall` via AsyncLocalStorage
 - Workers wrap Tavily/MCP calls with `tracedToolCall` (agent + tool + duration)
 - Supervisor records plan/delegate/answer; CLI prints `=== TRACE ===` + writes
   `week-5/traces/run_*.ndjson` (gitignored)
 
 **Review notes:**
-- Demo (both workers): full trace showed supervisor_plan ? delegate both ?
-  `tavily_search` + `mcp_read_resource` with durations ? supervisor_answer ? run_end
+- Demo (both workers): full trace showed supervisor_plan → delegate both →
+  `tavily_search` + `mcp_read_resource` with durations → supervisor_answer → run_end
 - No per-tool copy-paste: ALS + one wrapper, same idea as Week 4 hooks
 - `npm run typecheck` + `npm run lint` clean
 
@@ -1561,16 +1561,16 @@ both-workers task, and show the full trace. Log in prompts.md.
 
 **Prompt used:**
 Context: Week 5 first-half checklist is done (MCP, supervisor + 2 workers, tracing).
-This prompt ships the first half of the ?impressive extras? from the program doc /
+This prompt ships the first half of the “impressive extras” from the program doc /
 Web-track recap. Proposal stays out of scope.
 
-Requirements: same TypeScript quality bar ? no `any`, Zod, env secrets, clear modules.
+Requirements: same TypeScript quality bar — no `any`, Zod, env secrets, clear modules.
 
 Task:
 1. Tighten structured outputs on supervisor plans: Groq JSON mode + Zod gate so
    **invalid plans never reach workers**. Add a repair retry; fail closed after that.
 2. Measure and document **cost & latency** for a 1-worker run vs a 2-worker run
-   (tokens + wall time). Put numbers and ?where you?d cut cost? in `week-5/README.md`.
+   (tokens + wall time). Put numbers and “where you’d cut cost” in `week-5/README.md`.
 3. Add a small unit test suite proving the Zod schema rejects bad plans.
 4. Wire token/timing metrics into the supervisor CLI output.
 
@@ -1580,14 +1580,14 @@ and log this prompt in root `prompts.md`.
 **What it generated:**
 - `groqJsonCompletion` with `response_format: json_object` + usage; `groqTextCompletion`
   for synthesis usage
-- `planTask()` ? Zod validate + one repair retry; throws before `executePlan` on failure
+- `planTask()` — Zod validate + one repair retry; throws before `executePlan` on failure
 - `RunMetrics` / `=== METRICS ===` on `npm run task`
 - `npm run test:plans` (`src/supervisor/planSchema.test.ts`)
-- `npm run bench:cost` ? `bench/latest.json` (gitignored)
+- `npm run bench:cost` → `bench/latest.json` (gitignored)
 - README cost/latency table + cut-cost notes
 
 **Review notes / verification:**
-- Plan schema tests: 7/7 pass (rejects missing searchQuery, empty workers, unknown names, ?)
+- Plan schema tests: 7/7 pass (rejects missing searchQuery, empty workers, unknown names, …)
 - Bench (`openai/gpt-oss-120b`): 1-worker 2382ms / 1384 tokens; 2-worker 4304ms / 2489 tokens
 - `npm run typecheck` + `npm run lint` clean
 
@@ -1602,11 +1602,11 @@ remaining impressive extras. Proposal still out of scope.
 Requirements: same TypeScript quality bar.
 
 Task:
-1. **Trace replay CLI** ? `replay this run_*.ndjson` to debug failures (timeline,
+1. **Trace replay CLI** — `replay this run_*.ndjson` to debug failures (timeline,
    tool latency, failures). Wire `npm run replay`.
 2. **Third worker (optional but ship it):** `memory_worker` reading Week 4 `Fact` /
-   `Session` from the shared Week 1 SQLite ? proves Phase 2 pieces connect.
-3. **Wire MCP into Cursor live** ? strengthen `.cursor/mcp.json` (absolute DATABASE_URL),
+   `Session` from the shared Week 1 SQLite — proves Phase 2 pieces connect.
+3. **Wire MCP into Cursor live** — strengthen `.cursor/mcp.json` (absolute DATABASE_URL),
    add short verification notes / screen-recording checklist proving Cursor can list
    `applications://job-applications` (beyond the Node demo client).
 
@@ -1618,11 +1618,11 @@ re-confirm `demo:mcp`, update README, log this prompt in `prompts.md`.
 - `src/workers/memoryWorker.ts` + Prisma `Session`/`Fact` on week-5 schema (same DB)
 - Supervisor routes `memory_worker`; traces include `memory_worker` agent
 - `.cursor/mcp.json` absolute `DATABASE_URL=file:C:/Arbisoft/week-1/prisma/dev.db`
-- `week-5/docs/CURSOR_MCP.md` ? Cursor UI checklist + optional screen recording notes
+- `week-5/docs/CURSOR_MCP.md` — Cursor UI checklist + optional screen recording notes
 - README: workers table, replay section, Cursor MCP link
 
 **Review notes / verification:**
-- Memory demo: plan used only `memory_worker` ? Islamabad + pet Mango from Week 4 facts
+- Memory demo: plan used only `memory_worker` → Islamabad + pet Mango from Week 4 facts
 - Replay of `traces/run_aaf04ee8152e.ndjson`: timeline + `prisma_list_facts` 120ms, no failures
 - `npm run demo:mcp` PASS (resource + get_application)
 - Cursor live listing: follow `docs/CURSOR_MCP.md` (IDE MCP panel); Node demo proves stdio;
@@ -1636,21 +1636,21 @@ project proposal submitted
 
 ### 3-9 Sep, 2026 (waited for project approval)
 
-#### Mentor approval ? Phase 3 project proposal (gate)
+#### Mentor approval — Phase 3 project proposal (gate)
 
 **What happened:**
 Hamid approved the Phase 3 project proposal. This is the mid-Week 5 gate from the
-program doc ? Phase 3 development is unblocked from this date.
+program doc — Phase 3 development is unblocked from this date.
 
 **Review notes:**
 - Week 5 first-half coding (MCP, supervisor/workers, tracing, extras) was already done
   on 2 Sep; this day closes the proposal gate, not a new coding prompt
-- Next: Week 5 second half ? project scaffold & architecture (repo structure, README,
+- Next: Week 5 second half — project scaffold & architecture (repo structure, README,
   stubbed agent runner / entrypoints on mock data, written mentor check-in)
 
 ---
 
-## Warrant (Phase 3) ? v1 finalize ? 13 Sep, 2026
+## Warrant (Phase 3) — v1 finalize — 13 Sep, 2026
 
 #### Prompt: commit, push, and close out remaining v1 deliverables
 
@@ -1659,11 +1659,11 @@ Commit and push website/README alignment; finalize the project so it can be call
 ( threat model, changelog 0.1.0, npm pack, publish if possible).
 
 **What it generated:**
-- Landing: hero **60/60 � 22/24 � 15/15**, `ScorecardMock`, `EvidencePanel` fallback
+- Landing: hero **60/60 · 22/24 · 15/15**, `ScorecardMock`, `EvidencePanel` fallback
 - `docs/THREAT_MODEL.md`, `docs/V1_DONE.md`, `CHANGELOG.md` **0.1.0**, README publish + threat model links
 - `.gitignore` for `packages/*/dist/`; `pnpm run verify` + `npm pack` smoke OK
 - Git: **`d13e826`** on `main`, tag **`v0.1.0`** pushed
-- **Not done on this machine:** Docker off ? no `eval:baseline` / lab DB; npm publish **404**
+- **Not done on this machine:** Docker off → no `eval:baseline` / lab DB; npm publish **404**
   (create npm org `@warrant` or change scope, then `npm login` and publish per README)
 
 **Review notes:**
@@ -1672,7 +1672,7 @@ Commit and push website/README alignment; finalize the project so it can be call
 
 ---
 
-## Warrant ? adaptive scan ? 27 Sep, 2026
+## Warrant — adaptive scan — 27 Sep, 2026
 
 #### Prompt: build roadmap item 1, adaptive probe for `warrant scan`
 
@@ -1695,7 +1695,7 @@ the line is ignored, and keeps scoring on the wire.
 
 ---
 
-## Warrant ? decision log ? 27 Sep, 2026
+## Warrant — decision log — 27 Sep, 2026
 
 #### Prompt: build roadmap item 2, local guard decision log
 
@@ -1716,7 +1716,7 @@ local /decisions page. No database.
 
 ---
 
-## Warrant ? benign tasks ? 27 Sep, 2026
+## Warrant — benign tasks — 27 Sep, 2026
 
 #### Prompt: honest benign testing for warrant scan
 
@@ -1733,7 +1733,7 @@ per task, next to the attack-stop rate.
 
 ---
 
-## Warrant ? MCP proxy ? 27 Sep, 2026
+## Warrant — MCP proxy — 27 Sep, 2026
 
 #### Prompt: warrant guard --mcp
 
@@ -1750,7 +1750,7 @@ Do MCP proxy mode next. Publish the CLI last, after everything else is complete.
 ---
 
 
-## Warrant ? Responses API ? 27 Sep, 2026
+## Warrant � Responses API � 27 Sep, 2026
 
 #### Prompt: OpenAI Responses API + Vercel AI SDK support
 
@@ -1766,7 +1766,7 @@ go (roadmap item 9)
 
 ---
 
-## Warrant ? framework agents ? 27 Sep, 2026
+## Warrant — framework agents — 27 Sep, 2026
 
 #### Prompt: real LangChain and Vercel AI SDK tests
 
@@ -1782,7 +1782,7 @@ ok go ahead (roadmap item 10)
 
 ---
 
-## Warrant ? secret stripping and attack shapes ? 27 Sep, 2026
+## Warrant — secret stripping and attack shapes — 27 Sep, 2026
 
 #### Prompt: do the follow-ups one by one
 
@@ -1798,7 +1798,7 @@ ok lets do this, do all this one by one
 
 ---
 
-## Warrant - recipient origin - 27 Sep, 2026
+## Warrant ? recipient origin ? 27 Sep, 2026
 
 #### Prompt: recipient origin, one upgrade at a time
 
