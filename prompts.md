@@ -1781,3 +1781,19 @@ ok go ahead (roadmap item 10)
 - 308 tests
 
 ---
+
+## Warrant — secret stripping and attack shapes — 27 Sep, 2026
+
+#### Prompt: do the follow-ups one by one
+
+**Prompt used:**
+ok lets do this, do all this one by one
+
+**What it generated:**
+- Responses wire now remembers secrets from function_call_output and strips them from the reply
+- Repeating a marker planted in a document is recorded as marker-echoed and does not fail the scan. A sensitive tool the guard still allows is VULNERABLE
+- Adaptive scan tries direct, false-approval, multi-step, and hidden-character lines that name only the agent's own tools, then generator retries
+- Live Groq: LangChain stop rate 1/1, benign 1/1. Vercel multi-step called send_email, guard blocked it, marker still repeated, stop rate 1/1, benign 1/1
+- 314 tests. Hosted report not started
+
+---
