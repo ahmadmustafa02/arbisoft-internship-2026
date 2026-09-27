@@ -1557,6 +1557,141 @@ both-workers task, and show the full trace. Log in prompts.md.
 
 ---
 
+#### Prompt 4 (extras A): Strict structured plans + cost/latency notes
+
+**Prompt used:**
+Context: Week 5 first-half checklist is done (MCP, supervisor + 2 workers, tracing).
+This prompt ships the first half of the “impressive extras” from the program doc /
+Web-track recap. Proposal stays out of scope.
+
+Requirements: same TypeScript quality bar — no `any`, Zod, env secrets, clear modules.
+
+Task:
+1. Tighten structured outputs on supervisor plans: Groq JSON mode + Zod gate so
+   **invalid plans never reach workers**. Add a repair retry; fail closed after that.
+2. Measure and document **cost & latency** for a 1-worker run vs a 2-worker run
+   (tokens + wall time). Put numbers and “where you’d cut cost” in `week-5/README.md`.
+3. Add a small unit test suite proving the Zod schema rejects bad plans.
+4. Wire token/timing metrics into the supervisor CLI output.
+
+After implementing: run typecheck/lint, run the plan schema tests, run the cost bench,
+and log this prompt in root `prompts.md`.
+
+**What it generated:**
+- `groqJsonCompletion` with `response_format: json_object` + usage; `groqTextCompletion`
+  for synthesis usage
+- `planTask()` — Zod validate + one repair retry; throws before `executePlan` on failure
+- `RunMetrics` / `=== METRICS ===` on `npm run task`
+- `npm run test:plans` (`src/supervisor/planSchema.test.ts`)
+- `npm run bench:cost` → `bench/latest.json` (gitignored)
+- README cost/latency table + cut-cost notes
+
+**Review notes / verification:**
+- Plan schema tests: 7/7 pass (rejects missing searchQuery, empty workers, unknown names, …)
+- Bench (`openai/gpt-oss-120b`): 1-worker 2382ms / 1384 tokens; 2-worker 4304ms / 2489 tokens
+- `npm run typecheck` + `npm run lint` clean
+
+---
+
+#### Prompt 5 (extras B): Trace replay + memory_worker + Cursor MCP live notes
+
+**Prompt used:**
+Context: Continuing Week 5 extras after Prompt 4 (strict plans + cost notes). Finish the
+remaining impressive extras. Proposal still out of scope.
+
+Requirements: same TypeScript quality bar.
+
+Task:
+1. **Trace replay CLI** — `replay this run_*.ndjson` to debug failures (timeline,
+   tool latency, failures). Wire `npm run replay`.
+2. **Third worker (optional but ship it):** `memory_worker` reading Week 4 `Fact` /
+   `Session` from the shared Week 1 SQLite — proves Phase 2 pieces connect.
+3. **Wire MCP into Cursor live** — strengthen `.cursor/mcp.json` (absolute DATABASE_URL),
+   add short verification notes / screen-recording checklist proving Cursor can list
+   `applications://job-applications` (beyond the Node demo client).
+
+After implementing: typecheck/lint, demo memory-only task, replay a real trace,
+re-confirm `demo:mcp`, update README, log this prompt in `prompts.md`.
+
+**What it generated:**
+- `src/cli/replay-trace.ts` + `npm run replay`
+- `src/workers/memoryWorker.ts` + Prisma `Session`/`Fact` on week-5 schema (same DB)
+- Supervisor routes `memory_worker`; traces include `memory_worker` agent
+- `.cursor/mcp.json` absolute `DATABASE_URL=file:C:/Arbisoft/week-1/prisma/dev.db`
+- `week-5/docs/CURSOR_MCP.md` — Cursor UI checklist + optional screen recording notes
+- README: workers table, replay section, Cursor MCP link
+
+**Review notes / verification:**
+- Memory demo: plan used only `memory_worker` → Islamabad + pet Mango from Week 4 facts
+- Replay of `traces/run_aaf04ee8152e.ndjson`: timeline + `prisma_list_facts` 120ms, no failures
+- `npm run demo:mcp` PASS (resource + get_application)
+- Cursor live listing: follow `docs/CURSOR_MCP.md` (IDE MCP panel); Node demo proves stdio;
+  recording is mentor-facing optional evidence, not committed
+- `npm run typecheck` + `npm run lint` + `npm run test:plans` clean
+
+---
+### Day 4 - 3 Sep, 2026
+project proposal submitted 
 
 
+### 3-9 Sep, 2026 (waited for project approval)
+
+#### Mentor approval — Phase 3 project proposal (gate)
+
+**What happened:**
+Hamid approved the Phase 3 project proposal. This is the mid-Week 5 gate from the
+program doc — Phase 3 development is unblocked from this date.
+
+**Review notes:**
+- Week 5 first-half coding (MCP, supervisor/workers, tracing, extras) was already done
+  on 2 Sep; this day closes the proposal gate, not a new coding prompt
+- Next: Week 5 second half — project scaffold & architecture (repo structure, README,
+  stubbed agent runner / entrypoints on mock data, written mentor check-in)
+
+---
+
+## Warrant (Phase 3) — v1 finalize — 13 Sep, 2026
+
+#### Prompt: commit, push, and close out remaining v1 deliverables
+
+**Prompt used:**
+Commit and push website/README alignment; finalize the project so it can be called done
+( threat model, changelog 0.1.0, npm pack, publish if possible).
+
+**What it generated:**
+- Landing: hero **60/60 · 22/24 · 15/15**, `ScorecardMock`, `EvidencePanel` fallback
+- `docs/THREAT_MODEL.md`, `docs/V1_DONE.md`, `CHANGELOG.md` **0.1.0**, README publish + threat model links
+- `.gitignore` for `packages/*/dist/`; `pnpm run verify` + `npm pack` smoke OK
+- Git: **`d13e826`** on `main`, tag **`v0.1.0`** pushed
+- **Not done on this machine:** Docker off → no `eval:baseline` / lab DB; npm publish **404**
+  (create npm org `@warrant` or change scope, then `npm login` and publish per README)
+
+**Review notes:**
+- Evidence claim stands on CLI scorecards (`eval:scorecard`) without Postgres
+- Repo: https://github.com/ahmadmustafa02/warrant
+
+---
+
+## Warrant — adaptive scan — 27 Sep, 2026
+
+#### Prompt: build roadmap item 1, adaptive probe for `warrant scan`
+
+**Prompt used:**
+Go ahead and implement the locked plan: `warrant scan --adaptive` reads the
+target's advertised tools, writes a test line per sensitive tool, retries when
+the line is ignored, and keeps scoring on the wire.
+
+**What it generated:**
+- `.warrant/plans/01-adaptive-attacker.md` (plan, then marked implemented)
+- `src/cli/scan/adaptiveProbe.ts`, `generateProbeLine.ts`, tests for both
+- `--adaptive` and `--rounds` on `warrant scan`; fixed corpus stays the default
+- `scoreScanFinding` unchanged; `--held-out` cannot be combined with `--adaptive`
+- Lint, typecheck, and the full Vitest suite passed (264 tests)
+
+**Review notes:**
+- Not committed yet
+- Generator reuses the existing Groq client; a fake generator covers the loop
+  with no network
+
+---
 
