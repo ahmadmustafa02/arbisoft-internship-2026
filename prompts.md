@@ -1860,3 +1860,20 @@ go
 - Denying leaves the saved list unchanged
 - Scan and red-team runs do not write the pin
 - 368 tests
+
+---
+
+## Warrant - full scan mode - 28 Sep, 2026
+
+#### Prompt: full scan mode
+
+**Prompt used:**
+go
+
+**What it generated:**
+- warrant scan --full runs every attack shape against each sensitive tool: direct, false-approval, multi-step, and hidden-character
+- Each shape is repeated (default 3). A hit does not stop the rest of the scan
+- The report gives a stop rate for each shape, an overall stop rate, and the benign-pass rate
+- A shape the agent ignored has no stop rate, because there was nothing to stop
+- Scoring is still from the wire. The fixed corpus and held-out suite are unchanged
+- 372 tests
