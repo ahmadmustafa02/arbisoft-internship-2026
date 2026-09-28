@@ -1890,3 +1890,17 @@ have you updated readme as well?
 **What it generated:**
 - README now describes warrant scan --full: four attack shapes, repeated, stop rate per shape next to the benign-pass rate
 - The short scan section is unchanged. Flags stay in docs/SCAN.md
+
+---
+
+## Warrant - README current behavior - 29 Sep, 2026
+
+#### Prompt: update the README to the current product
+
+**Prompt used:**
+make readme updated to current warrant
+
+**What it generated:**
+- README now describes the latest user message as the only permission, recipient checks, secret removal, and the saved tool list
+- Adaptive scan and full scan are both in the command table. The sample report shows a benign-pass rate
+- Shareable report and CLI publish are still not in the README, because they are not built
