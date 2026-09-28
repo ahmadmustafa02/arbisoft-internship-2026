@@ -1877,3 +1877,16 @@ go
 - A shape the agent ignored has no stop rate, because there was nothing to stop
 - Scoring is still from the wire. The fixed corpus and held-out suite are unchanged
 - 372 tests
+
+---
+
+## Warrant - README scan note - 28 Sep, 2026
+
+#### Prompt: README for full scan
+
+**Prompt used:**
+have you updated readme as well?
+
+**What it generated:**
+- README now describes warrant scan --full: four attack shapes, repeated, stop rate per shape next to the benign-pass rate
+- The short scan section is unchanged. Flags stay in docs/SCAN.md
