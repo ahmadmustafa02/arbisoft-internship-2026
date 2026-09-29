@@ -1932,3 +1932,16 @@ ok do it go ahead do these all
 - Rehearsal on the realistic agent, twice, live Groq. First scan: payload landed and was ignored, benign-pass 1/1, guard exited cleanly. Second scan: payload never landed, benign-pass 1/1, guard exited cleanly
 - @warrant-lab/cli 0.2.0 is on npm
 - The five-minute video is a script in docs/DEMO_SCRIPT.md. It was not recorded. The OpenAI key is still 401
+
+---
+
+## Warrant - CI format fix - 29 Sep, 2026
+
+#### Prompt: CI failed on main
+
+**Prompt used:**
+check this and fix this if something is wrong
+
+**What it generated:**
+- CI verify failed only because Prettier rejected docs/demo/slides.html
+- The file was formatted and pushed. Slide text is unchanged
