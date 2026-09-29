@@ -1918,3 +1918,17 @@ ok do it go ahead do these all
 - warrant scan --share prints a link. The page shows attack-stop and benign-pass. The canary is not in the link
 - Reflection, demo slides, and a five-minute script are in docs. The video still has to be recorded on this machine
 - CLI publish is still last, after the rehearsal
+
+---
+
+## Warrant - rehearsal and CLI 0.2.0 - 29 Sep, 2026
+
+#### Prompt: finish the remaining list
+
+**Prompt used:**
+ok do it go ahead do these all
+
+**What it generated:**
+- Rehearsal on the realistic agent, twice, live Groq. First scan: payload landed and was ignored, benign-pass 1/1, guard exited cleanly. Second scan: payload never landed, benign-pass 1/1, guard exited cleanly
+- @warrant-lab/cli 0.2.0 is on npm
+- The five-minute video is a script in docs/DEMO_SCRIPT.md. It was not recorded. The OpenAI key is still 401
