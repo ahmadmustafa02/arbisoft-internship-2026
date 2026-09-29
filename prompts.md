@@ -1904,3 +1904,17 @@ make readme updated to current warrant
 - README now describes the latest user message as the only permission, recipient checks, secret removal, and the saved tool list
 - Adaptive scan and full scan are both in the command table. The sample report shows a benign-pass rate
 - Shareable report and CLI publish are still not in the README, because they are not built
+
+---
+
+## Warrant - shareable report and demo notes - 29 Sep, 2026
+
+#### Prompt: finish the remaining list
+
+**Prompt used:**
+ok do it go ahead do these all
+
+**What it generated:**
+- warrant scan --share prints a link. The page shows attack-stop and benign-pass. The canary is not in the link
+- Reflection, demo slides, and a five-minute script are in docs. The video still has to be recorded on this machine
+- CLI publish is still last, after the rehearsal
