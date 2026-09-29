@@ -1945,3 +1945,16 @@ check this and fix this if something is wrong
 **What it generated:**
 - CI verify failed only because Prettier rejected docs/demo/slides.html
 - The file was formatted and pushed. Slide text is unchanged
+
+## Warrant - CI typecheck fix - 29 Sep, 2026
+
+#### Prompt: CI failed on main again
+
+**Prompt used:**
+got this mail again
+
+**What it generated:**
+- CI verify failed typecheck after the slides format fix. Five errors in the scan and red-team probe code
+- The probe now checks that the agent process exposes stdout and stderr before reading them
+- The adaptive retry uses the probe result directly, so the "did the line land" check typechecks
+- Pushed as 5eeb0e1
