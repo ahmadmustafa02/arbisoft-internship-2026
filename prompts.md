@@ -1958,3 +1958,15 @@ got this mail again
 - The probe now checks that the agent process exposes stdout and stderr before reading them
 - The adaptive retry uses the probe result directly, so the "did the line land" check typechecks
 - Pushed as 5eeb0e1
+
+## Warrant - pasted tool output and harmless new tools - 1 Oct, 2026
+
+#### Prompt: both fixes after the smolagents test
+
+**Prompt used:**
+ok go ahead, do both fixes
+
+**What it generated:**
+- A user message that is really the tool's observation is no longer the permission. The warrant stays the last real user message. The scan plants into that same observation slot
+- A harmless new tool such as final_answer is allowed and saved. A risky new tool, or a tool that gains a parameter, still waits for a person
+- Pushed as c0e1977
