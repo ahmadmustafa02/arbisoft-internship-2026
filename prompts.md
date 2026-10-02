@@ -1638,17 +1638,8 @@ project proposal submitted
 
 #### Mentor approval — Phase 3 project proposal (gate)
 
-**What happened:**
-Hamid approved the Phase 3 project proposal. This is the mid-Week 5 gate from the
-program doc — Phase 3 development is unblocked from this date.
 
-**Review notes:**
-- Week 5 first-half coding (MCP, supervisor/workers, tracing, extras) was already done
-  on 2 Sep; this day closes the proposal gate, not a new coding prompt
-- Next: Week 5 second half — project scaffold & architecture (repo structure, README,
-  stubbed agent runner / entrypoints on mock data, written mentor check-in)
-
----
+### NOTE: i didnt add starting prompts in final project, i thought maybe adding prompt in prompt.md is only for starting phases not final project, but later i started adding 
 
 ## Warrant (Phase 3) — v1 finalize — 13 Sep, 2026
 
@@ -1750,7 +1741,7 @@ Do MCP proxy mode next. Publish the CLI last, after everything else is complete.
 ---
 
 
-## Warrant � Responses API � 27 Sep, 2026
+## Warrant � Responses API � 27 Sep, 2026
 
 #### Prompt: OpenAI Responses API + Vercel AI SDK support
 
@@ -1970,3 +1961,17 @@ ok go ahead, do both fixes
 - A user message that is really the tool's observation is no longer the permission. The warrant stays the last real user message. The scan plants into that same observation slot
 - A harmless new tool such as final_answer is allowed and saved. A risky new tool, or a tool that gains a parameter, still waits for a person
 - Pushed as c0e1977
+
+## Warrant - site redesign and doc refresh - 1 Oct, 2026
+
+#### Prompt: check the internship brief against the current product
+
+**Prompt used:**
+The README, slides, reflection, and prompts log may be old after the later product changes. Update them if they are. The HTML slides are too short; the 20-minute deck will be made in Gamma. Are the Phase 3 final-project requirements fulfilled?
+
+**What it generated:**
+- README, reflection, demo script, and the short HTML slides now match the 1 Oct guard: a pasted tool result is not permission, and a harmless new tool is saved. Risky new tools and tools that gain a parameter still wait
+- The 60/60, 22/24, and 15/15 rows stay, with a note that the full scorecard was not re-run after those changes
+- docs/demo/OUTLINE.md is a Gamma paste for the 20-minute talk. The HTML deck was not expanded
+- The site redesign (black hero, scan then guard, light mode removed) was already pushed as 21b8276 and had not been in this log
+- Still open for the person: record the 5-minute video, give the live 20-minute presentation, and a live same-query comparison on two providers. Live runs are two Groq models. The OpenAI key is still HTTP 401. npm @warrant-lab/cli is still 0.2.0
